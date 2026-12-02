@@ -1,5 +1,5 @@
 {
-  "version": "1.47.1",
-  "release_notes": "テスト版です\n回線が遅いときは投稿を失敗にせず待つようにしました。待つのをやめることもできます\n投稿の進み具合をアカウントごとの棒で表示します",
-  "apk_url": "https://rou39.com/omniverse/OmniVerse-v1.47.1.apk"
+  "version": "1.47.2",
+  "release_notes": "テスト版です\n投稿にかかった時間を段階ごとに記録します",
+  "apk_url": "https://rou39.com/omniverse/OmniVerse-v1.47.2.apk"
 }
