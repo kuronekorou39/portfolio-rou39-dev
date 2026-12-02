@@ -1,5 +1,5 @@
 {
-  "version": "1.47.0",
-  "release_notes": "テスト版です\n動画をアプリの中で再生するようにしました\nアプリが終了させられても、開き直すと読んでいた投稿から表示します\n設定の「ボタン配置」を見本つきの画面にしました\n投稿画面を新しくしました",
-  "apk_url": "https://rou39.com/omniverse/OmniVerse-v1.47.0.apk"
+  "version": "1.47.1",
+  "release_notes": "テスト版です\n回線が遅いときは投稿を失敗にせず待つようにしました。待つのをやめることもできます\n投稿の進み具合をアカウントごとの棒で表示します",
+  "apk_url": "https://rou39.com/omniverse/OmniVerse-v1.47.1.apk"
 }
