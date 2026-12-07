@@ -34,5 +34,7 @@
   "hayabuzz": { "repo": "kuronekorou39/hayabuzz" },
   "tapomaton": { "repo": "kuronekorou39/tapomaton" },
   "window-resizer": { "repo": "kuronekorou39/chrome-window-resizer" },
-  "clipglass": { "repo": "kuronekorou39/clipglass" }
+  "clipglass": { "repo": "kuronekorou39/clipglass" },
+  "ai-illust-cleaner": { "repo": "kuronekorou39/ai-illust-cleaner" },
+  "twitch-who-said": { "repo": "kuronekorou39/twitch-who-said" }
 }

@@ -101,14 +101,17 @@
       "Android"
     ],
     "icon": "/projects/u2b-loop/icon.png",
-    "screenshots": [],
+    "screenshots": [
+      "/projects/u2b-loop/promo-1.mp4",
+      "/projects/u2b-loop/promo-2.mp4"
+    ],
     "links": {
       "github": "https://github.com/kuronekorou39/u2b-loop-app"
     },
     "downloads": [
       {
         "label": "Android (.apk)",
-        "url": "https://github.com/kuronekorou39/u2b-loop-app/releases/download/v1.69.0/u2b-loop-v1.69.0.apk",
+        "url": "https://github.com/kuronekorou39/u2b-loop-app/releases/download/v1.158.1/u2b-loop-v1.158.1.apk",
         "os": "android"
       }
     ],
@@ -645,6 +648,7 @@
     ],
     "icon": "/projects/mobile-bex/icon.png",
     "screenshots": [
+      "/projects/mobile-bex/promo.mp4",
       "/projects/mobile-bex/snap-extensions-page.png",
       "/projects/mobile-bex/snap-extensions-menu.png",
       "/projects/mobile-bex/snap-new-tab.png"
@@ -726,7 +730,7 @@
     "downloads": [
       {
         "label": "Android (.apk)",
-        "url": "https://github.com/kuronekorou39/vloom/releases/download/v0.4.1/app-release.apk",
+        "url": "https://github.com/kuronekorou39/vloom/releases/download/v0.5.7/app-release.apk",
         "os": "android"
       }
     ],
@@ -886,7 +890,7 @@
     "downloads": [
       {
         "label": "Windows (x64) .exe",
-        "url": "https://github.com/kuronekorou39/clipglass/releases/download/v0.8.2/Clipglass_0.8.2_x64-setup.exe",
+        "url": "https://github.com/kuronekorou39/clipglass/releases/download/v0.8.9/Clipglass_0.8.9_x64-setup.exe",
         "os": "windows-exe"
       }
     ],
@@ -896,5 +900,86 @@
     "size": "small",
     "published": true,
     "priority": 8
+  },
+  {
+    "id": "ai-illust-cleaner",
+    "title": "ai-illust-cleaner",
+    "subtitle": "AI生成イラストのメタデータ確認・ノイズ除去・背景透過をするWindowsアプリ",
+    "description": "## 作った経緯\n\nAI 生成イラストの塗りに乗る細かな色ムラ（VAE 由来のノイズ）を、線を保ったまま取り除く CLI として作り始めた。その後、状態を見ながら調整する GUI、単色背景の透過、メタデータの種類別の確認と削除を足した。自分が生成した画像に何が埋め込まれているかを確かめ、仕上げるために使う。\n\n## 主な機能\n\n- **メタデータの確認** — 生成情報（プロンプト・シード値・モデル）、EXIF、XMP、C2PA などを種類ごとに表示する。生成情報は A1111 / Forge・ComfyUI・NovelAI・InvokeAI に対応。位置情報（GPS）や XMP の「AI生成」の印があれば注意を出す\n- **メタデータの削除** — 保存するときに、削除する種類を選ぶ。選ばなかったものは残る。元の画像のまま保存すれば、画素も形式も変わらない（PNG・JPEG・WebP）\n- **ノイズの可視化** — 塗りの細かな色ムラを見える形にし、処理前後の量を数値で出す。スライド比較・2分割・4分割で見比べられる\n- **ノイズ除去** — 線とみなした部分は元のまま残し、それ以外の細かな色ムラを平坦化する。強さと、線とみなす範囲を調整できる\n- **背景の透過** — 縁の色を背景とみなし、縁とつながっている同じ色の部分を透明にする。単色背景のイラスト向け\n- **フォルダの一括処理** — 対象は PNG のみ。同じ名前のファイルは上書きせず番号を付ける\n\n## 注意\n\n- ノイズ除去と透過を反映した画像は PNG で保存する\n- C2PA は署名が合わなくなるため、処理を反映して保存するときは引き継がない\n- 開ける画像は 4096×4096 と同じ画素数（約1680万画素）まで。上限に近い画像では、全体の処理に 1〜2 分と 4〜5GB ほどのメモリを使う\n- exe に署名をしていないため、初回の起動で Windows の警告が出る",
+    "howToUse": "## インストール\n\nこのページの Download ボタンから zip をダウンロードして展開し、フォルダの中の `ai-illust-cleaner.exe` を起動する。インストールは不要。対応 OS は Windows 10 / 11（64bit）。\n\n初回に「Windows によって PC が保護されました」と出たら、「詳細情報」→「実行」を押す。\n\n## 使い方\n\n1. 起動した画面に画像をドラッグ＆ドロップする（フォルダを落とすと一括処理）\n2. 左に出るメタデータとノイズの量を確かめる。中央は 2 分割や 4 分割で見比べられる\n3. 拡大し、スライド比較で処理前後のノイズを見て、右で強さなどを調整する\n4. 左下の「保存」で、処理を反映するかと、削除するメタデータを選ぶ",
+    "category": "desktop",
+    "tags": [
+      "Python",
+      "PySide6",
+      "OpenCV",
+      "NumPy",
+      "PyInstaller"
+    ],
+    "platform": [
+      "Windows"
+    ],
+    "icon": "/projects/ai-illust-cleaner/icon.png",
+    "screenshots": [
+      "/projects/ai-illust-cleaner/screenshot-compare.png",
+      "/projects/ai-illust-cleaner/screenshot-adjust.png",
+      "/projects/ai-illust-cleaner/screenshot-start.png"
+    ],
+    "links": {
+      "github": "https://github.com/kuronekorou39/ai-illust-cleaner"
+    },
+    "downloads": [
+      {
+        "label": "Windows (.zip)",
+        "url": "https://github.com/kuronekorou39/ai-illust-cleaner/releases/download/v0.1.2/ai-illust-cleaner-0.1.2-windows.zip",
+        "os": "windows"
+      }
+    ],
+    "status": "active",
+    "publishedAt": "2026-09-29",
+    "updatedAt": "2026-11-22",
+    "size": "small",
+    "published": true,
+    "priority": 16
+  },
+  {
+    "id": "twitch-who-said",
+    "title": "Who Said",
+    "subtitle": "Twitchのチャットでユーザー名を押すと過去の発言を横に出すChrome拡張",
+    "description": "## 概要\n\nTwitch のチャット欄でユーザー名をクリックすると、そのユーザーの過去の発言を横に表示する Chrome 拡張。自分用に作った。自分が見たライブと VOD のチャットを端末内（IndexedDB）に貯め、そこから探す。外部サーバーは使わない。\n\n## 主な機能\n\n- **名前を押すと過去の発言** — チャット欄のユーザー名をクリックすると、そのユーザーの保存済みの発言を横に表示する\n- **ライブと VOD を貯める** — 自分が見たライブと VOD のチャットを端末内に保存する\n- **履歴ビューア** — ツールバーのアイコンから開き、貯めた全データをユーザー・チャンネル・キーワードで探す\n- **保存期間と全削除** — 設定画面から保存期間を変え、全削除もできる（既定は 365 日）\n- **エクスポート / インポート** — 設定画面から履歴を書き出し、読み込める\n\n## 注意\n\n- 自分用に作ったもので、ストアでは配布していない\n- 他の人の発言を端末内に保存する（既定で 365 日）。使うときは Twitch の規約と周囲への配慮を確かめ、取得したデータは公開・共有しないこと\n- データは外部に送らない。エモート画像だけ Twitch の CDN から読み込む\n- 自動では更新されない。拡張機能を「削除」すると履歴も消えるので、削除する前に設定画面からエクスポートする",
+    "howToUse": "## インストール\n\n1. このページの Download ボタンから zip をダウンロードし、右クリック →「すべて展開」でフォルダを取り出す\n2. 取り出したフォルダを、消さない場所に置く（拡張機能はこのフォルダから読み込まれ続ける）\n3. アドレスバーに `chrome://extensions` と入れて開く\n4. 右上の「デベロッパー モード」を ON にする\n5. 「パッケージ化されていない拡張機能を読み込む」を押して、2 のフォルダを選ぶ\n\n## 使い方\n\n1. Twitch のライブや VOD を開いておくと、見たチャットが端末内に貯まる\n2. チャット欄のユーザー名をクリックすると、そのユーザーの過去の発言が横に出る\n3. ツールバーのアイコンから履歴ビューアを開くと、貯めた全データを見られる\n4. 保存期間の変更、エクスポート、全削除は設定画面から行う\n\n更新するときは、新しい zip を展開して中身を同じフォルダに上書きし、`chrome://extensions` で Who Said の再読み込みボタンを押す。履歴はこの操作では消えない。",
+    "category": "chrome-ext",
+    "tags": [
+      "Chrome Extension",
+      "Manifest V3",
+      "TypeScript",
+      "IndexedDB",
+      "Vite",
+      "Vitest"
+    ],
+    "platform": [
+      "Chrome"
+    ],
+    "icon": "/projects/twitch-who-said/icon.png",
+    "screenshots": [
+      "/projects/twitch-who-said/screenshot-popover.png",
+      "/projects/twitch-who-said/screenshot-viewer.png",
+      "/projects/twitch-who-said/screenshot-popup.png"
+    ],
+    "links": {
+      "github": "https://github.com/kuronekorou39/twitch-who-said"
+    },
+    "downloads": [
+      {
+        "label": "Chrome 拡張 (.zip)",
+        "url": "https://github.com/kuronekorou39/twitch-who-said/releases/download/v0.5.0/who-said-0.5.0.zip",
+        "os": "other"
+      }
+    ],
+    "status": "active",
+    "publishedAt": "2026-11-10",
+    "updatedAt": "2026-11-22",
+    "size": "small",
+    "published": true,
+    "priority": 17
   }
 ]
