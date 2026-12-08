@@ -11,6 +11,8 @@ export interface PostMeta {
   summary: string;
   /** 関連するアプリの id (data/projects.json の id) */
   projects: string[];
+  /** 注目の印(リリース・大きな機能)。タイムラインで目立たせる短い見出し。無ければ null */
+  highlight?: string | null;
   /** 本文の最初の画像。一覧の見出し画像に使う。無ければ null */
   image: string | null;
 }

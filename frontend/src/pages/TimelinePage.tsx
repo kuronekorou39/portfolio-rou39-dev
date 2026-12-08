@@ -27,10 +27,16 @@ const CELL = 34;
 const LEFT_WIDTH = 224;
 const LEFT_WIDTH_NARROW = 60;
 const NARROW_QUERY = '(max-width: 639px)';
-// 目標のバー 1 段と、コミットの行の高さ
-const PLAN_LANE = 32;
-const ACTUAL_ROW = 40;
-const BAR_HEIGHT = 24;
+// 目標のバー 1 段と、コミットの行の高さ。コミットの行は、上に注目の札を載せる余白を取る
+const PLAN_LANE = 40;
+const ACTUAL_ROW = 64;
+const BAR_HEIGHT = 28;
+const ACTUAL_BAR_TOP = 26;
+const HIGHLIGHT_TAG_HEIGHT = 20;
+const HIGHLIGHT_TAG_MAX = 240;
+// 注目(リリース・大きな機能)の色。青(コミット)と赤(遅れ)のどちらとも混ざらない色にする
+const HIGHLIGHT = '#fbbf24';
+const HIGHLIGHT_BG = 'rgba(251,191,36,0.16)';
 // 作業の空きがこの日数までなら、ひと続きのバーにまとめる(土日を挟んでも切らない)
 const STREAK_MAX_GAP = 2;
 // 開いたとき、今日の列を表の幅のどのあたりに置くか(右に目標が見える位置)
@@ -214,7 +220,9 @@ export default function TimelinePage() {
           ...own.flatMap((g) => [g.start, g.due, g.done ?? (today > g.due ? today : g.due)]),
         ].sort();
         const extent = points.length > 0 ? { first: points[0], last: points[points.length - 1] } : null;
-        return { project, days, goals: own, lanes, laneCount: Math.max(1, ...lanes.map((l) => l + 1)), logs, logsByDate, last, extent };
+        // 注目の印の付いたログ。古い順(札の幅を、次の札の手前までに収めるため)
+        const highlights = logs.filter((log) => log.highlight).sort((a, b) => a.date.localeCompare(b.date));
+        return { project, days, goals: own, lanes, laneCount: Math.max(1, ...lanes.map((l) => l + 1)), logs, logsByDate, highlights, last, extent };
       })
       // 目標のあるアプリ、次に最近動いたアプリを上に
       .sort((a, b) => b.goals.length - a.goals.length || b.last.localeCompare(a.last) || a.project.title.localeCompare(b.project.title));
@@ -318,7 +326,7 @@ export default function TimelinePage() {
                     })}
                   </div>
 
-                  {rows.map(({ project, days, goals, lanes, laneCount, logsByDate, extent }) => {
+                  {rows.map(({ project, days, goals, lanes, laneCount, logsByDate, highlights, extent }) => {
                     // 目標の無いアプリには、目標の段を作らない
                     const planHeight = goals.length > 0 ? laneCount * PLAN_LANE + 6 : 0;
                     return (
@@ -426,6 +434,38 @@ export default function TimelinePage() {
 
                           {/* コミット: ひと続きの作業を 1 本のバーにし、中を日ごとの件数で塗る */}
                           <div className="relative" style={{ height: ACTUAL_ROW }}>
+                            {/* 注目(リリース・大きな機能): その日の上に札を立てる。押すとその日の吹き出し */}
+                            {highlights.map((log, i) => {
+                              const index = dayDiff(from, log.date);
+                              if (index < 0 || index > lastIndex) return null;
+                              const next = highlights[i + 1];
+                              const room = next ? (dayDiff(log.date, next.date)) * CELL - 4 : HIGHLIGHT_TAG_MAX;
+                              return (
+                                <button
+                                  key={log.slug}
+                                  type="button"
+                                  title={`${shortDate(log.date)} ${log.highlight}`}
+                                  onClick={(e) => {
+                                    const rect = e.currentTarget.getBoundingClientRect();
+                                    const dayLogs = logsByDate.get(log.date) ?? [];
+                                    setPick({ project, date: log.date, count: days[log.date] ?? 0, logs: dayLogs, x: rect.left + CELL / 2, y: rect.bottom + BAR_HEIGHT });
+                                  }}
+                                  className="absolute flex items-center gap-1 overflow-hidden whitespace-nowrap rounded-[5px] px-1.5 text-[11px] font-semibold outline-none transition-[filter] hover:brightness-125 focus-visible:ring-2 focus-visible:ring-white/70"
+                                  style={{
+                                    left: index * CELL + 2,
+                                    top: 3,
+                                    height: HIGHLIGHT_TAG_HEIGHT,
+                                    maxWidth: Math.min(room, HIGHLIGHT_TAG_MAX),
+                                    color: HIGHLIGHT,
+                                    background: HIGHLIGHT_BG,
+                                    boxShadow: `inset 0 0 0 1px ${HIGHLIGHT}80`,
+                                  }}
+                                >
+                                  <span aria-hidden>★</span>
+                                  <span className="truncate">{log.highlight}</span>
+                                </button>
+                              );
+                            })}
                             {toStreaks(days, STREAK_MAX_GAP).map((streak) => {
                               const bar = span(streak.start, streak.end);
                               if (!bar) return null;
@@ -438,7 +478,7 @@ export default function TimelinePage() {
                                   className="absolute flex overflow-hidden rounded-md"
                                   style={{
                                     ...bar,
-                                    top: (ACTUAL_ROW - BAR_HEIGHT) / 2,
+                                    top: ACTUAL_BAR_TOP,
                                     height: BAR_HEIGHT,
                                     background: 'rgba(96,165,250,0.14)',
                                     boxShadow: 'inset 0 0 0 1px rgba(96,165,250,0.35)',
@@ -452,6 +492,7 @@ export default function TimelinePage() {
                                       return <div key={date} title={title} className="shrink-0" style={{ width: CELL }} />;
                                     }
                                     // 作業のあった日は押せる。その日にやったことを吹き出しで出す
+                                    const highlighted = dayLogs.some((log) => log.highlight);
                                     return (
                                       <button
                                         key={date}
@@ -462,10 +503,18 @@ export default function TimelinePage() {
                                           setPick({ project, date, count, logs: dayLogs, x: rect.left + rect.width / 2, y: rect.bottom });
                                         }}
                                         className="relative flex shrink-0 items-center justify-center outline-none transition-[filter] hover:brightness-150 focus-visible:ring-2 focus-visible:ring-white/70"
-                                        style={{ width: CELL, background: levelColor(count) }}
+                                        style={{
+                                          width: CELL,
+                                          background: levelColor(count),
+                                          boxShadow: highlighted ? `inset 0 0 0 2px ${HIGHLIGHT}` : undefined,
+                                        }}
                                       >
-                                        {/* ログのある日は白い点 */}
-                                        {dayLogs.length > 0 && <span className="h-2 w-2 rounded-full bg-white/90" />}
+                                        {/* ログのある日は白い点。注目の日は札と同じ色の星 */}
+                                        {highlighted ? (
+                                          <span className="text-[13px] leading-none" style={{ color: HIGHLIGHT }} aria-hidden>★</span>
+                                        ) : (
+                                          dayLogs.length > 0 && <span className="h-2 w-2 rounded-full bg-white/90" />
+                                        )}
                                       </button>
                                     );
                                   })}
@@ -504,6 +553,15 @@ export default function TimelinePage() {
               <span className="flex items-center gap-1.5">
                 <span className="inline-block h-2.5 w-2.5 rounded-full bg-white" />
                 ログあり(日を押すと、その日にやったことが出る)
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span
+                  className="inline-flex h-4 items-center rounded-[4px] px-1 text-[10px] font-semibold"
+                  style={{ color: HIGHLIGHT, background: HIGHLIGHT_BG, boxShadow: `inset 0 0 0 1px ${HIGHLIGHT}80` }}
+                >
+                  ★
+                </span>
+                リリース・大きな機能
               </span>
               <span className="flex items-center gap-1.5">
                 <span className="inline-block h-3 w-6 rounded-[3px]" style={{ background: `linear-gradient(to right, ${EDGE_COLOR}, transparent)` }} />
@@ -552,7 +610,14 @@ function DayPopover({ pick }: { pick: Pick }) {
                 to={`/devlog/${log.slug}`}
                 className="group flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2.5 transition-colors hover:border-white/30 hover:bg-white/[0.08]"
               >
-                <span className="min-w-0 flex-1 text-sm font-medium leading-snug text-white/90">{log.title}</span>
+                <span className="min-w-0 flex-1">
+                  {log.highlight && (
+                    <span className="mb-1 block text-[11px] font-semibold" style={{ color: HIGHLIGHT }}>
+                      ★ {log.highlight}
+                    </span>
+                  )}
+                  <span className="block text-sm font-medium leading-snug text-white/90">{log.title}</span>
+                </span>
                 <span className="shrink-0 text-white/40 transition-colors group-hover:text-white/80">→</span>
               </Link>
             </li>

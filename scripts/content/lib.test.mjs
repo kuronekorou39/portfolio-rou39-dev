@@ -24,6 +24,7 @@ describe('parsePost', () => {
       date: '2026-09-18',
       summary: '5件追加した',
       projects: ['vloom', 'hayabuzz'],
+      highlight: null,
       image: '/devlog/a/one.svg',
       body: '本文の1行目。\n\n![図1](/devlog/a/one.svg)\n\n![図2](/devlog/a/two.png)',
     });
@@ -35,6 +36,10 @@ describe('parsePost', () => {
 
   it('日付はファイル名を正とする', () => {
     assert.equal(parsePost('2026-09-18-a.md', '---\ntitle: t\ndate: 1999-01-01\n---\nx')?.date, '2026-09-18');
+  });
+
+  it('highlight を書いた日は注目の印として読む', () => {
+    assert.equal(parsePost('2026-09-18-a.md', '---\ntitle: t\nhighlight: App Store で公開\n---\nx')?.highlight, 'App Store で公開');
   });
 
   it('ファイル名が形式に合わない・frontmatter が無い・title が無いものは記事にしない', () => {
@@ -67,6 +72,11 @@ describe('validatePost', () => {
     assert.match(validatePost(make({ title: 'あ'.repeat(31) }), context).join(), /title が長い/);
     assert.match(validatePost(make({ projects: ['secret-app'] }), context).join(), /未掲載: secret-app/);
     assert.match(validatePost(make({ body: `${'あ'.repeat(100)}\n\n![図](/devlog/a/none.svg)` }), context).join(), /画像が無い/);
+  });
+
+  it('highlight は短く(16 字まで)', () => {
+    assert.deepEqual(validatePost(make({ highlight: 'App Store で公開' }), context), []);
+    assert.match(validatePost(make({ highlight: 'あ'.repeat(17) }), context).join(), /highlight が長い/);
   });
 
   it('画像の行は字数に数えない', () => {

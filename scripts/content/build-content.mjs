@@ -10,7 +10,7 @@
  * を書き出す。サイトはこれを実行時に読む。検査に 1 件でも落ちたら何も書かずに失敗する
  * (形式違反のログは、push しても載らない)。
  *
- * あわせて data/activity.json(実績)と data/goals.json(目標)から、公開中のアプリの分だけを
+ * あわせて data/activity.json(コミット件数)と data/goals.json(着手した目標)から、公開中のアプリの分だけを
  * 同じフォルダの activity.json に書き出す(CI が書き込める場所は content/devlog/ 以下に絞ってある)。
  *
  * 生成物は git で管理しない。frontend の predev / prebuild と、deploy.yml の中身だけの経路が毎回作り直す。
@@ -45,16 +45,22 @@ for (const fileName of readdirSync(postsDir).filter((f) => f.endsWith('.md')).so
   posts.push(post);
 }
 
-// 目標(タイムラインの予定)。形式は docs/devlog.md
+// 目標。形式は docs/devlog.md。start / due の無いものは「やりたいこと」(まだ着手を決めていない)で、
+// タイムラインには出さない。着手を決めたら start と due を書く
 const goalsPath = join(root, 'data', 'goals.json');
 const allGoals = existsSync(goalsPath) ? JSON.parse(readFileSync(goalsPath, 'utf8')) : [];
 const isDate = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
+const isScheduled = (goal) => goal.start !== undefined || goal.due !== undefined;
 allGoals.forEach((goal, i) => {
   const where = `data/goals.json の ${i + 1} 件目`;
   if (!projects.some((p) => p.id === goal.project)) failures.push(`${where}: project "${goal.project}" が data/projects.json に無い`);
   if (typeof goal.title !== 'string' || !goal.title.trim()) failures.push(`${where}: title が無い`);
-  if (!isDate(goal.start) || !isDate(goal.due)) failures.push(`${where}: start / due は YYYY-MM-DD で書く`);
-  else if (goal.start > goal.due) failures.push(`${where}: start が due より後`);
+  if (isScheduled(goal)) {
+    if (!isDate(goal.start) || !isDate(goal.due)) failures.push(`${where}: start と due は両方を YYYY-MM-DD で書く(着手前なら両方とも書かない)`);
+    else if (goal.start > goal.due) failures.push(`${where}: start が due より後`);
+  } else if (goal.done !== undefined) {
+    failures.push(`${where}: 着手していない(start / due が無い)のに done がある`);
+  }
   if (goal.done !== undefined && !isDate(goal.done)) failures.push(`${where}: done は YYYY-MM-DD で書く`);
 });
 
@@ -75,7 +81,7 @@ if (!checkOnly) {
   const activityPath = join(root, 'data', 'activity.json');
   const activity = existsSync(activityPath) ? JSON.parse(readFileSync(activityPath, 'utf8')) : { updatedAt: '', apps: {} };
   const apps = Object.fromEntries(Object.entries(activity.apps).filter(([id]) => context.projectIds.has(id)));
-  const goals = allGoals.filter((goal) => context.projectIds.has(goal.project));
+  const goals = allGoals.filter((goal) => isScheduled(goal) && context.projectIds.has(goal.project));
   writeFileSync(join(outDir, 'activity.json'), JSON.stringify({ updatedAt: activity.updatedAt, apps, goals }));
 }
 console.log(`Devlog: ${posts.length} 件を検査${checkOnly ? '' : 'して生成'}した`);

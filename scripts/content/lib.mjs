@@ -10,6 +10,8 @@ const TITLE_MAX = 30;
 const BODY_MIN = 40;
 const BODY_MAX = 300;
 const SUMMARY_MAX = 70;
+// 注目の印(リリース・大きな機能)。タイムラインのバーの上に札として出すので、ごく短く
+const HIGHLIGHT_MAX = 16;
 
 // 公開されるので、外に出せない形の文字列は載せる前に止める
 const FORBIDDEN = [
@@ -55,6 +57,8 @@ export function parsePost(fileName, source) {
     date: file[1],
     summary: typeof meta.summary === 'string' ? meta.summary : '',
     projects: Array.isArray(meta.projects) ? meta.projects : [],
+    // 注目の印。書いた日はタイムラインで目立たせる。無ければ null
+    highlight: typeof meta.highlight === 'string' && meta.highlight ? meta.highlight : null,
     // 本文の最初の画像。一覧の見出し画像に使う
     image: IMAGE.exec(body)?.[1] ?? null,
     body,
@@ -75,6 +79,7 @@ export function validatePost(post, { projectIds, imageExists }) {
   if ([...post.title].length > TITLE_MAX) problems.push(`title が長い (${[...post.title].length} 字)`);
   if (!post.summary) problems.push('summary が無い');
   else if ([...post.summary].length > SUMMARY_MAX) problems.push(`summary が長い (${[...post.summary].length} 字)`);
+  if (post.highlight && [...post.highlight].length > HIGHLIGHT_MAX) problems.push(`highlight が長い (${[...post.highlight].length} 字)`);
 
   if (post.projects.length === 0) problems.push('projects が無い');
   for (const id of post.projects) if (!projectIds.has(id)) problems.push(`projects の id が未掲載: ${id}`);
@@ -92,7 +97,7 @@ export function validatePost(post, { projectIds, imageExists }) {
   // 「作品ページ」(映画などのページ)は別の意味なので通す
   if (/作品(?!ページ)/.test(`${post.title}${post.summary}${post.body}`)) problems.push('「作品」と書いている(「アプリ」と書く)');
 
-  const whole = `${post.title}\n${post.summary}\n${post.body}`;
+  const whole = `${post.title}\n${post.summary}\n${post.highlight ?? ''}\n${post.body}`;
   for (const [pattern, label] of FORBIDDEN) {
     const hit = pattern.exec(whole);
     if (hit) problems.push(`${label}: ${hit[0]}`);
