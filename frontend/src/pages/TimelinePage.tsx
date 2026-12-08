@@ -18,19 +18,22 @@ import { categoryEmoji } from '@/data/mockProjects';
 import type { Project } from '../../../shared/src/types';
 import PageBackground from '@/components/PageBackground';
 
-// 表の左端(実績を集め始めた日)。右は今日から FUTURE_DAYS 日先まで。未来は予定を置くための余白
+// 表の左端(コミットを集め始めた日)。右は今日から FUTURE_DAYS 日先まで。未来は目標を置くための余白
 const START = '2025-01-01';
 const FUTURE_DAYS = 45;
 // 1 日の幅(px)。日付の数字と曜日が入る
 const CELL = 34;
+// 左のアプリの列。狭い画面ではアイコンだけにして、日付の側に幅を回す
 const LEFT_WIDTH = 224;
-// 予定のバー 1 段と、実績の行の高さ
+const LEFT_WIDTH_NARROW = 60;
+const NARROW_QUERY = '(max-width: 639px)';
+// 目標のバー 1 段と、コミットの行の高さ
 const PLAN_LANE = 32;
 const ACTUAL_ROW = 40;
 const BAR_HEIGHT = 24;
 // 作業の空きがこの日数までなら、ひと続きのバーにまとめる(土日を挟んでも切らない)
 const STREAK_MAX_GAP = 2;
-// 開いたとき、今日の列を表の幅のどのあたりに置くか(右に予定が見える位置)
+// 開いたとき、今日の列を表の幅のどのあたりに置くか(右に目標が見える位置)
 const TODAY_POSITION = 0.7;
 // 日付の見出しを止める位置(サイト上部のナビの高さ)
 const SITE_HEADER_HEIGHT = 57;
@@ -41,7 +44,7 @@ const EDGE_COLOR = 'rgba(147,197,253,0.26)';
 const PANEL_BG = '#0b0c10';
 const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 
-// 実績: 1 色の濃淡で量を表す。段の境目はコミット件数
+// コミット: 1 色の濃淡で量を表す。段の境目はコミット件数
 const LEVELS = [
   { min: 10, color: 'rgb(96,165,250)', label: '10+' },
   { min: 6, color: 'rgba(96,165,250,0.78)', label: '6〜9' },
@@ -50,7 +53,7 @@ const LEVELS = [
 ];
 const levelColor = (count: number) => LEVELS.find((l) => count >= l.min)?.color;
 
-// 予定: 状態ごとの見た目。赤は期限を過ぎたものにだけ使う
+// 目標: 状態ごとの見た目。赤は期限を過ぎたものにだけ使う
 const GOAL_STYLE: Record<GoalState, { border: string; background: string; dashed?: boolean }> = {
   planned: { border: 'rgba(255,255,255,0.4)', background: 'rgba(255,255,255,0.05)', dashed: true },
   active: { border: 'rgba(255,255,255,0.9)', background: 'rgba(255,255,255,0.14)' },
@@ -58,12 +61,14 @@ const GOAL_STYLE: Record<GoalState, { border: string; background: string; dashed
   done: { border: 'rgba(255,255,255,0.45)', background: 'rgba(255,255,255,0.1)' },
   'done-late': { border: 'rgba(255,255,255,0.45)', background: 'rgba(255,255,255,0.1)' },
 };
-const LATE_TAIL = 'repeating-linear-gradient(135deg, rgba(248,113,113,0.5) 0 4px, rgba(248,113,113,0.15) 4px 8px)';
+// 目標の文を、バーの左右の端からどれだけ離すか(左の余白 8px と右の余白の合計)
+const GOAL_LABEL_INSET = 24;
+const LATE_TAIL ='repeating-linear-gradient(135deg, rgba(248,113,113,0.5) 0 4px, rgba(248,113,113,0.15) 4px 8px)';
 
 const shortDate = (date: string) => `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}`;
 const dayOfWeek = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay();
 
-/** 実績の日を押したときに出す吹き出し。どのアプリのどの日か、と出す位置(画面座標) */
+/** 作業のあった日を押したときに出す吹き出し。どのアプリのどの日か、と出す位置(画面座標) */
 interface Pick {
   project: Project;
   date: string;
@@ -73,7 +78,20 @@ interface Pick {
   y: number;
 }
 
+function useIsNarrow() {
+  const [narrow, setNarrow] = useState(() => window.matchMedia(NARROW_QUERY).matches);
+  useEffect(() => {
+    const media = window.matchMedia(NARROW_QUERY);
+    const onChange = () => setNarrow(media.matches);
+    media.addEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
+  }, []);
+  return narrow;
+}
+
 export default function TimelinePage() {
+  const narrow = useIsNarrow();
+  const leftWidth = narrow ? LEFT_WIDTH_NARROW : LEFT_WIDTH;
   const [projects, setProjects] = useState<Project[]>([]);
   const [activity, setActivity] = useState<Activity | null>(null);
   const [posts, setPosts] = useState<PostMeta[]>([]);
@@ -90,14 +108,19 @@ export default function TimelinePage() {
       const el = scrollRef.current;
       if (!el) return;
       const viewLeft = el.scrollLeft;
-      const viewRight = viewLeft + el.clientWidth - LEFT_WIDTH;
+      const viewRight = viewLeft + el.clientWidth - leftWidth;
       el.querySelectorAll<HTMLElement>('[data-edge]').forEach((edge) => {
         const beyond =
           edge.dataset.edge === 'left' ? Number(edge.dataset.first) < viewLeft - 1 : Number(edge.dataset.last) > viewRight + 1;
         edge.style.opacity = beyond ? '1' : '0';
       });
+      // 目標の文は、バーの見えている残りに収まる幅で切る(収まらないと sticky が文の頭を押し戻して欠ける)
+      el.querySelectorAll<HTMLElement>('[data-goal-label]').forEach((label) => {
+        const start = Math.max(Number(label.dataset.start), viewLeft);
+        label.style.maxWidth = `${Math.max(0, Number(label.dataset.end) - start - GOAL_LABEL_INSET)}px`;
+      });
     });
-  }, []);
+  }, [leftWidth]);
 
   // 見出しと本体は別のスクロール領域なので、横の位置を揃える
   const syncScroll = (source: HTMLDivElement, target: HTMLDivElement | null) => {
@@ -185,7 +208,7 @@ export default function TimelinePage() {
         const logsByDate = new Map<string, PostMeta[]>();
         for (const log of logs) logsByDate.set(log.date, [...(logsByDate.get(log.date) ?? []), log]);
         const last = Object.keys(days).sort().at(-1) ?? '';
-        // 予定と実績を合わせた、この行の最初と最後の日
+        // 目標とコミットを合わせた、この行の最初と最後の日
         const points = [
           ...Object.keys(days),
           ...own.flatMap((g) => [g.start, g.due, g.done ?? (today > g.due ? today : g.due)]),
@@ -201,17 +224,16 @@ export default function TimelinePage() {
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
-    el.scrollLeft = LEFT_WIDTH + todayIndex * CELL - el.clientWidth * TODAY_POSITION;
+    el.scrollLeft = leftWidth + todayIndex * CELL - el.clientWidth * TODAY_POSITION;
     if (headRef.current) headRef.current.scrollLeft = el.scrollLeft;
     updateEdges();
-  }, [rows, loading, todayIndex, updateEdges]);
+  }, [rows, loading, todayIndex, leftWidth, updateEdges]);
 
   return (
     <div className="relative isolate min-h-screen bg-[#060608] text-white">
       <PageBackground />
-      <div className="mx-auto max-w-6xl px-6 py-20">
-        <h1 className="mb-3 text-5xl font-black tracking-tight md:text-6xl">Timeline</h1>
-        <p className="mb-10 text-lg text-white/40">予定と実績</p>
+      <div className={`mx-auto max-w-6xl ${narrow ? 'px-3 py-12' : 'px-6 py-20'}`}>
+        <h1 className={`font-black tracking-tight ${narrow ? 'mb-6 px-1 text-4xl' : 'mb-10 text-5xl md:text-6xl'}`}>Timeline</h1>
 
         {loading ? (
           <div className="flex justify-center py-20">
@@ -232,8 +254,8 @@ export default function TimelinePage() {
                 className="sticky z-30 overflow-x-auto rounded-t-2xl border-b border-white/[0.12] [&::-webkit-scrollbar]:hidden"
                 style={{ top: SITE_HEADER_HEIGHT, background: PANEL_BG, scrollbarWidth: 'none' }}
               >
-                <div className="flex" style={{ width: LEFT_WIDTH + gridWidth }}>
-                  <div className="sticky left-0 z-20 shrink-0 border-r border-white/[0.12]" style={{ width: LEFT_WIDTH, background: PANEL_BG }} />
+                <div className="flex" style={{ width: leftWidth + gridWidth }}>
+                  <div className="sticky left-0 z-20 shrink-0 border-r border-white/[0.12]" style={{ width: leftWidth, background: PANEL_BG }} />
                   <div>
                     <div className="flex border-b border-white/[0.08]">
                       {months.map((month) => (
@@ -244,7 +266,7 @@ export default function TimelinePage() {
                         >
                           {/* 月の頭が左の列に隠れても、月の名前は見えるところに留める */}
                           {month.days >= 3 && (
-                            <span className="sticky inline-block" style={{ left: LEFT_WIDTH + 10 }}>
+                            <span className="sticky inline-block" style={{ left: leftWidth + 10 }}>
                               {month.label}
                             </span>
                           )}
@@ -277,11 +299,11 @@ export default function TimelinePage() {
                 onScroll={(e) => syncScroll(e.currentTarget, headRef.current)}
                 className="overflow-x-auto rounded-b-2xl"
               >
-              <div style={{ width: LEFT_WIDTH + gridWidth }}>
+              <div style={{ width: leftWidth + gridWidth }}>
                 {/* 本体 */}
                 <div className="relative">
                   {/* 列の地: 土日・月の境・今日 */}
-                  <div className="pointer-events-none absolute inset-y-0 flex" style={{ left: LEFT_WIDTH, width: gridWidth }} aria-hidden>
+                  <div className="pointer-events-none absolute inset-y-0 flex" style={{ left: leftWidth, width: gridWidth }} aria-hidden>
                     {dates.map((date) => {
                       const dow = dayOfWeek(date);
                       const background =
@@ -297,29 +319,32 @@ export default function TimelinePage() {
                   </div>
 
                   {rows.map(({ project, days, goals, lanes, laneCount, logsByDate, extent }) => {
-                    const planHeight = laneCount * PLAN_LANE + 6;
+                    // 目標の無いアプリには、目標の段を作らない
+                    const planHeight = goals.length > 0 ? laneCount * PLAN_LANE + 6 : 0;
                     return (
                       <div key={project.id} className="flex border-b border-white/[0.08] last:border-b-0">
-                        {/* 左: アプリ名と、予定・実績の見出し */}
+                        {/* 左: アプリのアイコンと名前。狭い画面ではアイコンだけ */}
                         <div
                           className="sticky left-0 z-20 flex shrink-0 border-r border-white/[0.12]"
-                          style={{ width: LEFT_WIDTH, background: PANEL_BG }}
+                          style={{ width: leftWidth, background: PANEL_BG }}
                         >
                           <Link
                             to={`/apps/${project.id}`}
-                            className="flex min-w-0 flex-1 items-center gap-3 pl-4 pr-1 text-white/85 transition-colors hover:text-white"
+                            aria-label={narrow ? project.title : undefined}
+                            className={`flex min-w-0 flex-1 items-center text-white/85 transition-colors hover:text-white ${narrow ? 'justify-center' : 'gap-3 pl-4 pr-3'}`}
                           >
                             {project.icon ? (
-                              <img src={project.icon} alt="" className="h-11 w-11 shrink-0 rounded-[22%] object-cover" loading="lazy" />
+                              <img
+                                src={project.icon}
+                                alt=""
+                                className={`shrink-0 rounded-[22%] object-cover ${narrow ? 'h-9 w-9' : 'h-11 w-11'}`}
+                                loading="lazy"
+                              />
                             ) : (
-                              <span className="shrink-0 text-3xl">{categoryEmoji[project.category]}</span>
+                              <span className={`shrink-0 ${narrow ? 'text-2xl' : 'text-3xl'}`}>{categoryEmoji[project.category]}</span>
                             )}
-                            <span className="truncate text-sm font-semibold">{project.title}</span>
+                            {!narrow && <span className="truncate text-sm font-semibold">{project.title}</span>}
                           </Link>
-                          <div className="shrink-0 pr-2.5 text-right text-[11px] text-white/45">
-                            <div className="flex items-center justify-end" style={{ height: planHeight }}>予定</div>
-                            <div className="flex items-center justify-end" style={{ height: ACTUAL_ROW }}>実績</div>
-                          </div>
                         </div>
 
                         <div className="relative" style={{ width: gridWidth }}>
@@ -330,7 +355,7 @@ export default function TimelinePage() {
                                 data-edge="left"
                                 data-first={Math.max(0, dayDiff(from, extent.first)) * CELL}
                                 className="sticky h-full transition-opacity duration-200"
-                                style={{ left: LEFT_WIDTH, width: EDGE_WIDTH, opacity: 0, background: `linear-gradient(to right, ${EDGE_COLOR}, transparent)` }}
+                                style={{ left: leftWidth, width: EDGE_WIDTH, opacity: 0, background: `linear-gradient(to right, ${EDGE_COLOR}, transparent)` }}
                               />
                               <div
                                 data-edge="right"
@@ -341,7 +366,8 @@ export default function TimelinePage() {
                             </div>
                           )}
 
-                          {/* 予定: 目標ごとに着手日から期限までのバー */}
+                          {/* 目標: 着手日から期限までの枠のバー。中に目標の文を書く */}
+                          {goals.length > 0 && (
                           <div className="relative border-b border-dashed border-white/[0.06]" style={{ height: planHeight }}>
                             {goals.map((goal, i) => {
                               const status = goalStatus(goal, today);
@@ -349,12 +375,12 @@ export default function TimelinePage() {
                               const bar = span(goal.start, goal.due);
                               // 期限を過ぎたぶんは、赤い斜線で後ろに伸ばす
                               const tail = status.lateDays > 0 ? span(addDays(goal.due, 1), goal.done ?? today) : null;
+                              const whole = status.lateDays > 0 ? span(goal.start, goal.done ?? today) : bar;
                               const top = 3 + lanes[i] * PLAN_LANE + (PLAN_LANE - BAR_HEIGHT) / 2;
                               const label = `${goal.title}(${shortDate(goal.start)}〜${shortDate(goal.due)} / ${status.text})`;
                               return (
                                 <div key={`${goal.start}-${goal.title}`}>
                                   {bar && (
-                                    // 目標の文はバーに出さず、マウスを乗せたときだけ見せる
                                     <div
                                       title={label}
                                       className="absolute rounded-md"
@@ -374,12 +400,31 @@ export default function TimelinePage() {
                                       style={{ ...tail, top: top + 3, height: BAR_HEIGHT - 6, background: LATE_TAIL }}
                                     />
                                   )}
+                                  {whole && (
+                                    // 目標の文は、遅れた分まで含めたバー全体に載せ、頭が左に隠れても左端に留める。
+                                    // overflow: clip は(hidden と違って)スクロール領域を作らないので、sticky が表に効く
+                                    <div
+                                      className="pointer-events-none absolute flex items-center px-2"
+                                      style={{ ...whole, top, height: BAR_HEIGHT, overflow: 'clip' }}
+                                    >
+                                      <span
+                                        data-goal-label
+                                        data-start={whole.left}
+                                        data-end={whole.left + whole.width}
+                                        className="sticky truncate rounded px-1 text-[11px] font-medium text-white/90"
+                                        style={{ left: leftWidth + 8, background: 'rgba(11,12,16,0.7)' }}
+                                      >
+                                        {goal.title}
+                                      </span>
+                                    </div>
+                                  )}
                                 </div>
                               );
                             })}
                           </div>
+                          )}
 
-                          {/* 実績: ひと続きの作業を 1 本のバーにし、中を日ごとの件数で塗る */}
+                          {/* コミット: ひと続きの作業を 1 本のバーにし、中を日ごとの件数で塗る */}
                           <div className="relative" style={{ height: ACTUAL_ROW }}>
                             {toStreaks(days, STREAK_MAX_GAP).map((streak) => {
                               const bar = span(streak.start, streak.end);
@@ -441,14 +486,14 @@ export default function TimelinePage() {
             <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-white/55">
               <span className="flex items-center gap-1.5">
                 <span className="inline-block h-3 w-6 rounded-[4px] border-[1.5px] border-white/90 bg-white/15" />
-                予定
+                目標(着手〜期限)
               </span>
               <span className="flex items-center gap-1.5">
                 <span className="inline-block h-3 w-6 rounded-[4px]" style={{ background: LATE_TAIL }} />
                 期限を過ぎた分
               </span>
               <span className="flex items-center gap-1.5">
-                実績(コミット)
+                コミット数
                 {[...LEVELS].reverse().map((level) => (
                   <span key={level.label} className="flex items-center gap-1">
                     <span className="inline-block h-3 w-3 rounded-[3px]" style={{ background: level.color }} />
@@ -464,7 +509,7 @@ export default function TimelinePage() {
                 <span className="inline-block h-3 w-6 rounded-[3px]" style={{ background: `linear-gradient(to right, ${EDGE_COLOR}, transparent)` }} />
                 端の光: その先にも記録あり
               </span>
-              {activity.updatedAt && <span className="ml-auto text-white/35">実績は {shortDate(activity.updatedAt)} 時点</span>}
+              {activity.updatedAt && <span className="ml-auto text-white/35">{shortDate(activity.updatedAt)} 時点</span>}
             </div>
 
             {pick && <DayPopover pick={pick} />}
