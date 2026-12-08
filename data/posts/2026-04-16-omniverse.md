@@ -2,6 +2,7 @@
 title: iOS に対応し、v1.13 を出す
 summary: iOS 版を動かし、WebView のクラッシュやログインを直しながら v1.13.6 まで進めた
 projects: [omniverse]
+highlight: iOS に対応
 ---
 
 iOS に対応し、パッケージ ID をそろえて v1.13.0 とした。iOS では WebView 起動時のクラッシュ、ユーザーエージェント、画像保存、Google ログインなどを順に直し、v1.13.6 まで上げた。
