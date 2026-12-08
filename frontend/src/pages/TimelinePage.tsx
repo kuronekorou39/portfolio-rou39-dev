@@ -27,13 +27,10 @@ const CELL = 34;
 const LEFT_WIDTH = 224;
 const LEFT_WIDTH_NARROW = 60;
 const NARROW_QUERY = '(max-width: 639px)';
-// 目標のバー 1 段と、コミットの行の高さ。コミットの行は、上に注目の札を載せる余白を取る
+// 目標のバー 1 段と、コミットの行の高さ
 const PLAN_LANE = 40;
 const ACTUAL_ROW = 64;
 const BAR_HEIGHT = 28;
-const ACTUAL_BAR_TOP = 26;
-const HIGHLIGHT_TAG_HEIGHT = 20;
-const HIGHLIGHT_TAG_MAX = 240;
 // 注目(リリース・大きな機能)の色。青(コミット)と赤(遅れ)のどちらとも混ざらない色にする
 const HIGHLIGHT = '#fbbf24';
 const HIGHLIGHT_BG = 'rgba(251,191,36,0.16)';
@@ -220,9 +217,7 @@ export default function TimelinePage() {
           ...own.flatMap((g) => [g.start, g.due, g.done ?? (today > g.due ? today : g.due)]),
         ].sort();
         const extent = points.length > 0 ? { first: points[0], last: points[points.length - 1] } : null;
-        // 注目の印の付いたログ。古い順(札の幅を、次の札の手前までに収めるため)
-        const highlights = logs.filter((log) => log.highlight).sort((a, b) => a.date.localeCompare(b.date));
-        return { project, days, goals: own, lanes, laneCount: Math.max(1, ...lanes.map((l) => l + 1)), logs, logsByDate, highlights, last, extent };
+        return { project, days, goals: own, lanes, laneCount: Math.max(1, ...lanes.map((l) => l + 1)), logs, logsByDate, last, extent };
       })
       // 目標のあるアプリ、次に最近動いたアプリを上に
       .sort((a, b) => b.goals.length - a.goals.length || b.last.localeCompare(a.last) || a.project.title.localeCompare(b.project.title));
@@ -326,7 +321,7 @@ export default function TimelinePage() {
                     })}
                   </div>
 
-                  {rows.map(({ project, days, goals, lanes, laneCount, logsByDate, highlights, extent }) => {
+                  {rows.map(({ project, days, goals, lanes, laneCount, logsByDate, extent }) => {
                     // 目標の無いアプリには、目標の段を作らない
                     const planHeight = goals.length > 0 ? laneCount * PLAN_LANE + 6 : 0;
                     return (
@@ -434,38 +429,6 @@ export default function TimelinePage() {
 
                           {/* コミット: ひと続きの作業を 1 本のバーにし、中を日ごとの件数で塗る */}
                           <div className="relative" style={{ height: ACTUAL_ROW }}>
-                            {/* 注目(リリース・大きな機能): その日の上に札を立てる。押すとその日の吹き出し */}
-                            {highlights.map((log, i) => {
-                              const index = dayDiff(from, log.date);
-                              if (index < 0 || index > lastIndex) return null;
-                              const next = highlights[i + 1];
-                              const room = next ? (dayDiff(log.date, next.date)) * CELL - 4 : HIGHLIGHT_TAG_MAX;
-                              return (
-                                <button
-                                  key={log.slug}
-                                  type="button"
-                                  title={`${shortDate(log.date)} ${log.highlight}`}
-                                  onClick={(e) => {
-                                    const rect = e.currentTarget.getBoundingClientRect();
-                                    const dayLogs = logsByDate.get(log.date) ?? [];
-                                    setPick({ project, date: log.date, count: days[log.date] ?? 0, logs: dayLogs, x: rect.left + CELL / 2, y: rect.bottom + BAR_HEIGHT });
-                                  }}
-                                  className="absolute flex items-center gap-1 overflow-hidden whitespace-nowrap rounded-[5px] px-1.5 text-[11px] font-semibold outline-none transition-[filter] hover:brightness-125 focus-visible:ring-2 focus-visible:ring-white/70"
-                                  style={{
-                                    left: index * CELL + 2,
-                                    top: 3,
-                                    height: HIGHLIGHT_TAG_HEIGHT,
-                                    maxWidth: Math.min(room, HIGHLIGHT_TAG_MAX),
-                                    color: HIGHLIGHT,
-                                    background: HIGHLIGHT_BG,
-                                    boxShadow: `inset 0 0 0 1px ${HIGHLIGHT}80`,
-                                  }}
-                                >
-                                  <span aria-hidden>★</span>
-                                  <span className="truncate">{log.highlight}</span>
-                                </button>
-                              );
-                            })}
                             {toStreaks(days, STREAK_MAX_GAP).map((streak) => {
                               const bar = span(streak.start, streak.end);
                               if (!bar) return null;
@@ -478,7 +441,7 @@ export default function TimelinePage() {
                                   className="absolute flex overflow-hidden rounded-md"
                                   style={{
                                     ...bar,
-                                    top: ACTUAL_BAR_TOP,
+                                    top: (ACTUAL_ROW - BAR_HEIGHT) / 2,
                                     height: BAR_HEIGHT,
                                     background: 'rgba(96,165,250,0.14)',
                                     boxShadow: 'inset 0 0 0 1px rgba(96,165,250,0.35)',
@@ -509,7 +472,7 @@ export default function TimelinePage() {
                                           boxShadow: highlighted ? `inset 0 0 0 2px ${HIGHLIGHT}` : undefined,
                                         }}
                                       >
-                                        {/* ログのある日は白い点。注目の日は札と同じ色の星 */}
+                                        {/* ログのある日は白い点。注目(リリース・大きな機能)の日は金色の星 */}
                                         {highlighted ? (
                                           <span className="text-[13px] leading-none" style={{ color: HIGHLIGHT }} aria-hidden>★</span>
                                         ) : (
