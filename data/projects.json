@@ -37,7 +37,7 @@
     ],
     "status": "active",
     "publishedAt": "2025-07-20",
-    "updatedAt": "2026-09-12",
+    "updatedAt": "2026-11-27",
     "size": "large",
     "published": true,
     "featured": true,
@@ -68,10 +68,12 @@
       "/projects/koko-meshi/promo-1.mp4",
       "/projects/koko-meshi/promo-2.mp4"
     ],
-    "links": {},
-    "status": "development",
+    "links": {
+      "appStore": "https://apps.apple.com/jp/app/%E3%82%B3%E3%82%B3%E3%83%A1%E3%82%B7-%E3%81%94%E3%81%AF%E3%82%93%E3%82%92%E3%83%9E%E3%83%83%E3%83%97%E3%81%AB%E8%A8%98%E9%8C%B2/id6807908586"
+    },
+    "status": "active",
     "publishedAt": "2025-03-01",
-    "updatedAt": "2026-09-03",
+    "updatedAt": "2026-12-07",
     "size": "large",
     "published": true,
     "featured": true,
@@ -89,7 +91,7 @@
     "title": "U2B Loop",
     "subtitle": "YouTube・ローカル動画のAB区間ループ再生アプリ",
     "description": "## 作った経緯\n\n楽器練習や語学学習で「この部分だけ繰り返し聴きたい」が多すぎて作った。YouTubeでもローカル動画でも、A点とB点を設定するだけでその区間を無限ループ。\n\n## 主な機能\n\n- **1動画に最大10区間** — 複数のABリージョンを保存\n- **波形ドラッグ** — 波形上でA/B点をドラッグ設定\n- **プレイリスト** — 動画をグループ化して順番に再生\n- **タグ管理** — カテゴリ分けしてフィルタリング\n- **再生カウント** — 再生回数・累計時間を記録\n- **PiP/ミニプレーヤー** — 他の操作中もバックグラウンド再生\n- **音声エクスポート** — 区間の音声をファイルに保存\n- **速度変更** — 0.25x〜2.0x\n\nWeb版（レガシー）も公開中。",
-    "howToUse": "## インストール\n\nGitHub Releases から APK（Android）をダウンロードしてインストール。\n\n## 使い方\n\n1. YouTube URLを貼り付け、またはローカル動画を選択\n2. 波形上でA点・B点をドラッグして区間設定\n3. ループ再生開始。速度変更もOK\n4. 保存してタグやプレイリストで管理",
+    "howToUse": "## インストール\n\niOS は App Store から入れる。Android はこのページの Download ボタンから APK をダウンロードしてインストール。\n\n## 使い方\n\n1. YouTube URLを貼り付け、またはローカル動画を選択\n2. 波形上でA点・B点をドラッグして区間設定\n3. ループ再生開始。速度変更もOK\n4. 保存してタグやプレイリストで管理",
     "category": "mobile",
     "tags": [
       "Flutter",
@@ -98,7 +100,8 @@
       "media_kit"
     ],
     "platform": [
-      "Android"
+      "Android",
+      "iOS"
     ],
     "icon": "/projects/u2b-loop/icon.png",
     "screenshots": [
@@ -106,18 +109,19 @@
       "/projects/u2b-loop/promo-2.mp4"
     ],
     "links": {
-      "github": "https://github.com/kuronekorou39/u2b-loop-app"
+      "github": "https://github.com/kuronekorou39/u2b-loop-app",
+      "appStore": "https://apps.apple.com/jp/app/u2b-loop/id6843362525"
     },
     "downloads": [
       {
         "label": "Android (.apk)",
-        "url": "https://github.com/kuronekorou39/u2b-loop-app/releases/download/v1.158.1/u2b-loop-v1.158.1.apk",
+        "url": "https://github.com/kuronekorou39/u2b-loop-app/releases/download/v1.158.6/u2b-loop-v1.158.6.apk",
         "os": "android"
       }
     ],
     "status": "active",
     "publishedAt": "2025-01-15",
-    "updatedAt": "2026-09-11",
+    "updatedAt": "2026-12-06",
     "size": "medium",
     "published": true,
     "priority": 4
