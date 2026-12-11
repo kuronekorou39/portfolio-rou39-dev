@@ -1,3 +1,5 @@
+import { sealedFetch, sealedSize } from './seal';
+
 const BASE_URL = '/api';
 
 /**
@@ -21,6 +23,9 @@ export class ApiError extends Error {
   }
 }
 
+/** fetch keepalive の本文上限(64KiB)。ヘッダ等の余白を見て少し手前で切る。 */
+const KEEPALIVE_MAX_BYTES = 60_000;
+
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const res = await fetch(`${BASE_URL}${path}`, options);
   if (!res.ok) {
@@ -28,6 +33,24 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     throw new ApiError(res.status, typeof body.error === 'string' ? body.error : null, body);
   }
   return res.json();
+}
+
+/**
+ * メモ API(/m/*)用。本文を暗号化して送り、応答を復号する(lib/seal.ts)。
+ * トークン・PIN・本文が、HTTPS を終端するプロキシにも見えないようにするため。
+ */
+async function requestSealed<T>(path: string, payload: unknown, init: RequestInit = {}): Promise<T> {
+  const res = await sealedFetch(BASE_URL, path, JSON.stringify(payload), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    cache: 'no-store',
+    ...init,
+  });
+  const body = (await res.json()) as Record<string, unknown>;
+  if (!res.ok) {
+    throw new ApiError(res.status, typeof body.error === 'string' ? body.error : null, body);
+  }
+  return body as T;
 }
 
 function authHeaders(token: string): HeadersInit {
@@ -221,17 +244,12 @@ export const api = {
   // ---- メモ画面(秘密URLトークンを body でのみ渡す。path/query に載せない) ----
   // PIN 保護されたメモは pin を同送する(未設定なら pin=undefined でも通る)。
   getMemo(token: string, pin?: string, opts: GetMemoOptions = {}): Promise<MemoData> {
-    return request<MemoData>('/m/get', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        token,
-        pin,
-        known_rev: opts.knownRev,
-        tab_ids: opts.tabIds,
-        first_tab: opts.firstTab,
-      }),
-      cache: 'no-store',
+    return requestSealed<MemoData>('/m/get', {
+      token,
+      pin,
+      known_rev: opts.knownRev,
+      tab_ids: opts.tabIds,
+      first_tab: opts.firstTab,
     });
   },
   /** 保存。rev は保存後のメモの変更カウンタ(自分の変更だけなら known_rev をこれに進められる)。 */
@@ -240,12 +258,7 @@ export const api = {
     params: { tab_id: string; base_version: number; title: string; content: string },
     pin?: string,
   ): Promise<{ version: number; rev: number | null }> {
-    return request<{ version: number; rev: number | null }>('/m/tabs/save', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token, pin, ...params }),
-      cache: 'no-store',
-    });
+    return requestSealed<{ version: number; rev: number | null }>('/m/tabs/save', { token, pin, ...params });
   },
   /**
    * タブ追加。tab_id と position はクライアントが決めて送る(UI を先に更新して裏で作る
@@ -257,12 +270,7 @@ export const api = {
     params: { tab_id: string; title: string; position: number },
     pin?: string,
   ): Promise<{ tab: MemoTab }> {
-    return request<{ tab: MemoTab }>('/m/tabs/create', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token, pin, ...params }),
-      cache: 'no-store',
-    });
+    return requestSealed<{ tab: MemoTab }>('/m/tabs/create', { token, pin, ...params });
   },
   /** タブの並べ替え。渡した順に position が 0,1,2… で振り直される。 */
   reorderTabs(
@@ -270,37 +278,24 @@ export const api = {
     tab_ids: string[],
     pin?: string,
   ): Promise<{ reordered: boolean; rev?: number | null }> {
-    return request<{ reordered: boolean; rev?: number | null }>('/m/tabs/reorder', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token, tab_ids, pin }),
-      cache: 'no-store',
-    });
+    return requestSealed<{ reordered: boolean; rev?: number | null }>('/m/tabs/reorder', { token, tab_ids, pin });
   },
   deleteTab(token: string, tab_id: string, pin?: string): Promise<{ deleted: boolean }> {
-    return request<{ deleted: boolean }>('/m/tabs/delete', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token, tab_id, pin }),
-      cache: 'no-store',
-    });
+    return requestSealed<{ deleted: boolean }>('/m/tabs/delete', { token, tab_id, pin });
   },
   /**
-   * 未保存タブの一括保存。ページ離脱時は keepalive: true で送る
-   * (通常 fetch はページ破棄で中断される。sendBeacon でなく fetch keepalive を
-   * 使うのは、60KB 級タブ + 封筒で sendBeacon の 64KB 制限に当たり得るため)。
+   * 未保存タブの一括保存。ページ離脱時は keepalive: true で送る(通常 fetch はページ破棄で中断される)。
+   * ただし keepalive にも本文 64KB の上限があり、超えると送信自体がその場で失敗する。
+   * 大きいときは keepalive を外して送る(タブ切替・裏に回っただけなら普通に届く。ページを
+   * 閉じた場合に届かなくても、編集は localStorage のバッファから次回開いたときに送られる)。
    */
   flush(
     token: string,
     tabs: { tab_id: string; base_version: number; title: string; content: string }[],
     opts: { keepalive?: boolean; pin?: string } = {},
   ): Promise<{ results: { tab_id: string; result: string; version?: number }[]; rev?: number | null }> {
-    return request('/m/flush', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token, tabs, pin: opts.pin }),
-      cache: 'no-store',
-      keepalive: opts.keepalive ?? false,
-    });
+    const payload = { token, tabs, pin: opts.pin };
+    const fitsKeepalive = sealedSize(JSON.stringify(payload)) < KEEPALIVE_MAX_BYTES;
+    return requestSealed('/m/flush', payload, { keepalive: (opts.keepalive ?? false) && fitsKeepalive });
   },
 };

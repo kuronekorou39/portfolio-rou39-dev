@@ -1,4 +1,4 @@
-import { randomBytes, scryptSync, timingSafeEqual } from 'crypto';
+import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'crypto';
 import { GetCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import { docClient } from '../dynamo';
 import { unauthorized, tooManyRequests } from '../response';
@@ -19,6 +19,22 @@ const PIN_MAX_FAILS = 3;
 const PIN_LOCK_MS = 5 * 60 * 1000; // 5分
 
 const SCRYPT_KEYLEN = 32;
+
+/**
+ * 照合に成功した (pin_hash, PIN) の組のコンテナ内キャッシュ。PIN の平文は持たず SHA-256 で持つ。
+ * 上限は暴走防止のサニティ値(本来はメモ数ぶんしか増えない)。
+ */
+const VERIFIED_CACHE_MAX = 1000;
+const verifiedPins = new Set<string>();
+
+function verifiedKey(pinHash: string, pin: string): string {
+  return createHash('sha256').update(pinHash).update('\0').update(pin).digest('hex');
+}
+
+function rememberVerified(key: string): void {
+  if (verifiedPins.size >= VERIFIED_CACHE_MAX) verifiedPins.clear();
+  verifiedPins.add(key);
+}
 
 /** PIN のハッシュ(scrypt, salt付き)。保存形式 "salthex:hashhex"。 */
 export function hashPin(pin: string): string {
@@ -236,12 +252,31 @@ export async function checkMemoPin(params: {
     return state?.pin_locked_until && state.pin_locked_until > now ? 'locked' : 'required';
   }
 
+  // 同じコンテナで既に照合に成功した (pin_hash, PIN) の組なら、scrypt と試行枠の往復を省く。
+  // 自動保存は数秒おきに PIN を同送するので、毎回 scrypt(128MB 時代は約1秒)と DynamoDB 2往復を
+  // 払うと保存が遅れてタイムアウトし、再送が偽の競合(409)になっていた(2026-12)。
+  // 成功しか覚えないので総当たりの手間は変わらない。PIN 変更で pin_hash が変わればキーも外れる。
+  // ロック中はキャッシュがあっても従来どおり弾く。
+  const cacheKey = verifiedKey(memo_pin_hash, pin);
+  if (verifiedPins.has(cacheKey)) {
+    let state = params.tokenState;
+    if (!state) {
+      state = (
+        await docClient.send(
+          new GetCommand({ TableName: TOKENS_TABLE, Key: { token_hash }, ConsistentRead: true }),
+        )
+      ).Item as { pin_locked_until?: number } | undefined;
+    }
+    return state?.pin_locked_until && state.pin_locked_until > now ? 'locked' : 'ok';
+  }
+
   // PIN 提示: まず試行枠を原子的に確保(自己回復付き)。
   const reserved = await reserveAttempt(token_hash, now);
   if (reserved === 'locked') return 'locked';
   const count = reserved.count;
 
   if (verifyPinHash(pin, memo_pin_hash)) {
+    rememberVerified(cacheKey);
     await resetPinFails(token_hash); // best-effort
     return 'ok';
   }

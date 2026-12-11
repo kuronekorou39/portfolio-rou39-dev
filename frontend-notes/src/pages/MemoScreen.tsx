@@ -457,18 +457,16 @@ function Editor({
     const hasText = t.content.trim().length > 0;
     if (hasText && !window.confirm('このタブを削除しますか?(元に戻せません)')) return;
     setTabError(null);
-    const okDeleted = await removeTab(id);
-    if (!okDeleted) {
-      setTabError('タブを削除できませんでした。時間をおいて再試行してください');
-      return;
-    }
+    // 先に移ってから、削除は裏で進める(往復を待たない)。
+    // 表示中のタブを消したら隣(左。無ければ右)へ移る。先頭に飛ばすと作業位置を見失う
     if (activeId === id) {
-      // 表示中のタブを消したら隣(左。無ければ右)へ移る。先頭に飛ばすと作業位置を見失う
       const idx = tabs.findIndex((x) => x.tab_id === id);
       const rest = tabs.filter((x) => x.tab_id !== id);
       const next = rest[Math.max(0, idx - 1)] ?? rest[0];
       setActiveId(next?.tab_id ?? '');
     }
+    const okDeleted = await removeTab(id);
+    if (!okDeleted) setTabError('タブを削除できませんでした(元に戻しました)。時間をおいて再試行してください');
   };
 
   const indicator = saveLabel(active);
@@ -550,7 +548,7 @@ function Editor({
               title="ドラッグで並べ替え"
             >
               {t.title || `タブ ${i + 1}`}
-              {t.save === 'create_failed' ? ' ⚠' : t.dirty ? ' •' : ''}
+              {t.save === 'create_failed' || t.save === 'conflict' ? ' ⚠' : t.dirty ? ' •' : ''}
             </button>
             {tabs.length > 1 && t.tab_id === active?.tab_id && (
               <button

@@ -5,14 +5,16 @@ import { saveSnapshot } from './offline';
 /**
  * メモ画面の自動保存エンジン。
  *
- * - タブ毎に debounce(入力停止から約3秒、打ち続けても最長10秒)して保存。IME 変換中は
+ * - タブ毎に debounce(入力停止から約1.5秒、打ち続けても最長5秒)して保存。IME 変換中は
  *   予約しない。サーバは version 楽観ロック(409)+
  *   per-token スロットル(429)+ 60KB 上限(413)で守られている。
  * - 編集は即座に localStorage の dirty バッファへも書き、サーバ ACK(200+新version)
  *   まで消さない。通信断・タブ強制終了でも編集はローカルに残る。
  * - ページ離脱(visibilitychange hidden / pagehide)時は全 dirty タブを
  *   /m/flush に一括送信(1回のスロットル消費)+ fetch keepalive。
- * - 409 は黙って上書きせず conflict 状態にして UI に調停させる。
+ * - 409 は黙って上書きせず conflict 状態にして UI に調停させる。ただしサーバの中身が
+ *   自分の送った/手元の内容と同じなら競合ではない(応答が失われた保存の再送や、
+ *   離脱時フラッシュと通常保存の行き違い)ので、黙ってその版に合わせる。
  * - タブ本文は遅延読み込み。開いたタブの本文だけサーバから取り、ポーリングは
  *   手元の rev を送って「変更なし」なら本文抜きの応答で済ませる。
  *
@@ -47,12 +49,12 @@ export interface TabState {
 }
 
 /**
- * 入力が止まってから保存するまでの待ち。日本語入力は変換のたびに手が止まるので、
- * 短いと文を考えながら打つだけで数秒おきに本文全体が飛ぶ。
+ * 入力が止まってから保存するまでの待ち。IME 変換中は予約しないので、変換の途中で飛ぶことはない。
+ * 長いと他の端末への反映が遅れる(3秒だった頃は「反映が遅い」と言われた。2026-12)。
  */
-const DEBOUNCE_MS = 3000;
-/** 打ち続けていても、最初の編集からこの時間以内には必ず一度保存する(消失の不安を抑える)。 */
-const MAX_WAIT_MS = 10_000;
+const DEBOUNCE_MS = 1500;
+/** 打ち続けていても、最初の編集からこの時間以内には必ず一度保存する(反映の遅れと消失の不安を抑える)。 */
+const MAX_WAIT_MS = 5000;
 const MAX_RETRY_DELAY_MS = 15_000;
 /** タブ作成の再試行回数(429 やネットワーク断のとき)。使い切ったら create_failed。 */
 const CREATE_MAX_RETRY = 3;
@@ -60,9 +62,10 @@ const CREATE_MAX_RETRY = 3;
 export const DEFAULT_TAB_LIMIT = 10;
 /**
  * サーバ側の変更を取り込む間隔。表示中のときだけ動かす。
- * 変更が無ければ本文抜きの小さな応答で済むので、短めでも通信量は増えない。
+ * 変更が無ければ本文抜きの小さな応答で済むので、短めでも通信量は増えない
+ * (30秒だった頃は他端末の編集が見えるまで遅すぎた。2026-12)。
  */
-const SYNC_INTERVAL_MS = 30_000;
+const SYNC_INTERVAL_MS = 5000;
 /**
  * 自分の作成/削除がサーバの読みに反映されるまでの猶予。
  * サーバは強整合で読むようになったが、作成リクエストの完了前に同期が走る窓は残るので維持する。
@@ -367,6 +370,21 @@ export function useAutosave(token: string, initial: MemoData, pin?: string) {
       } catch (e) {
         if (e instanceof ApiError && e.status === 409) {
           const current = (e.body as { current?: TabState['conflictCurrent'] }).current;
+          const cur = tabsRef.current.find((x) => x.tab_id === tabId);
+          const same = (a: { title: string; content: string }, b: { title: string; content: string }) =>
+            a.title === b.title && a.content === b.content;
+          // サーバの中身が送ったもの(応答が失われた保存の再送)か、手元の今の内容(フラッシュとの
+          // 行き違い)と同じなら競合ではない。その版に合わせ、手元が先に進んでいれば送り直す
+          if (current && cur && (same(current, snapshot) || same(current, cur))) {
+            retryCountRef.current.delete(tabId);
+            rememberSaved(tabId, current);
+            const unchanged = same(current, cur);
+            if (unchanged) clearBuffer(tabId);
+            else writeBuffer(tabId, { title: cur.title, content: cur.content, base_version: current.version, ts: Date.now() });
+            patchTab(tabId, { version: current.version, dirty: !unchanged, save: 'saved' });
+            if (!unchanged) armSave(tabId, (id) => void saveNow(id));
+            return;
+          }
           patchTab(tabId, { save: 'conflict', conflictCurrent: current });
           return;
         }
@@ -494,7 +512,10 @@ export function useAutosave(token: string, initial: MemoData, pin?: string) {
               // 送信後にさらに編集されていたら、バッファの基準 version を新しい版に合わせる
               // (古いままだと次回ロードで偽の競合になる)
               else if (cur) writeBuffer(r.tab_id, { title: cur.title, content: cur.content, base_version: r.version, ts: Date.now() });
-              patchTab(r.tab_id, { version: r.version, dirty: !unchanged, save: unchanged ? 'saved' : 'retrying' });
+              patchTab(r.tab_id, { version: r.version, dirty: !unchanged, save: 'saved' });
+              // 送信後の編集は通常の自動保存で送る(以前は 'retrying' にするだけで予約が無く、
+              // 予約済みの保存が先に消化されていると未保存のまま止まることがあった)
+              if (!unchanged) armSave(r.tab_id, (id) => void saveNow(id));
             } else if (r.result === 'conflict') {
               // 画面がまだ生きていれば個別保存で 409 を踏み直し、調停バナーを出す
               // (スロットル窓を跨ぐよう少し待つ)。離脱後なら次回ロードのバッファ調停に委ねる
@@ -509,7 +530,7 @@ export function useAutosave(token: string, initial: MemoData, pin?: string) {
           /* 離脱中の失敗はバッファが安全網 */
         });
     },
-    [token, pin, patchTab, saveNow, rememberSaved],
+    [token, pin, patchTab, saveNow, rememberSaved, armSave],
   );
 
   /** sync はこの後で定義される(保存系より後ろ)ので、離脱/復帰ハンドラからは ref 経由で呼ぶ。 */
@@ -522,21 +543,36 @@ export function useAutosave(token: string, initial: MemoData, pin?: string) {
       if (document.visibilityState === 'hidden') flushAll(true);
     };
     const onPageHide = () => flushAll(true);
+    // 裏に回っている間はブラウザがタイマーを間引く(長いと1分単位)ので、予約した保存や再試行が
+    // 遅れて「保存中」のまま残って見える。戻ってきたら待たずに送る
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible') return;
+      for (const t of tabsRef.current) {
+        if (t.dirty && (t.save === 'saved' || t.save === 'retrying') && !t.pendingCreate) {
+          const timer = timersRef.current.get(t.tab_id);
+          if (timer) clearTimeout(timer);
+          timersRef.current.delete(t.tab_id);
+          void saveNow(t.tab_id);
+        }
+      }
+    };
     const onOnline = () => {
       flushAll(false);
       void syncRef.current(); // オフライン中に取れなかった分(未読み込みタブのメタ等)を取り直す
     };
     document.addEventListener('visibilitychange', onVisibility);
+    document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('pagehide', onPageHide);
     window.addEventListener('online', onOnline);
     const timers = timersRef.current;
     return () => {
       document.removeEventListener('visibilitychange', onVisibility);
+      document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('pagehide', onPageHide);
       window.removeEventListener('online', onOnline);
       for (const timer of timers.values()) clearTimeout(timer);
     };
-  }, [flushAll]);
+  }, [flushAll, saveNow]);
 
   /** 409 調停: サーバ版を採用(ローカル編集は破棄。バッファも消す)。 */
   const adoptServer = useCallback(
@@ -679,43 +715,55 @@ export function useAutosave(token: string, initial: MemoData, pin?: string) {
     [token, pin],
   );
 
-  /** タブ削除(最後の1枚はサーバ側で拒否される)。 */
+  /**
+   * タブ削除(最後の1枚はサーバ側で拒否される)。
+   * **画面からは即座に消し、サーバの削除は裏で待つ**(削除の往復を待ってから移ると遅い)。
+   * 失敗したらタブを元に戻す(未保存の編集とバッファも戻す)。
+   */
   const removeTab = useCallback(
     async (tabId: string): Promise<boolean> => {
-      const dropLocal = () => {
-        // 反映前の読みで返ってきても復活させないよう猶予を張る
-        markGrace(tabId, 'deleted');
-        clearBuffer(tabId);
-        firstEditRef.current.delete(tabId);
-        serverTabsRef.current.delete(tabId);
-        publishLatest();
-        for (const key of [tabId, `create_${tabId}`]) {
-          const timer = timersRef.current.get(key);
-          if (timer) clearTimeout(timer);
-          timersRef.current.delete(key);
-        }
-        setTabs((prev) => prev.filter((t) => t.tab_id !== tabId));
-      };
+      const removed = tabsRef.current.find((t) => t.tab_id === tabId);
+      if (!removed) return true;
+      const serverTab = serverTabsRef.current.get(tabId);
+      const buf = readBuffer(tabId);
+
+      // 反映前の読みで返ってきても復活させないよう猶予を張る
+      markGrace(tabId, 'deleted');
+      clearBuffer(tabId);
+      firstEditRef.current.delete(tabId);
+      serverTabsRef.current.delete(tabId);
+      publishLatest();
+      for (const key of [tabId, `create_${tabId}`]) {
+        const timer = timersRef.current.get(key);
+        if (timer) clearTimeout(timer);
+        timersRef.current.delete(key);
+      }
+      setTabs((prev) => prev.filter((t) => t.tab_id !== tabId));
 
       // 作成に失敗したタブはサーバに存在しないので、ローカルから消すだけでよい
-      if (tabsRef.current.find((t) => t.tab_id === tabId)?.save === 'create_failed') {
-        dropLocal();
-        return true;
-      }
+      if (removed.save === 'create_failed') return true;
       try {
         await api.deleteTab(token, tabId, pin);
-        dropLocal();
         return true;
       } catch (e) {
-        // 既にサーバに無い(別端末で削除済み等)なら、ローカルも合わせて消す
-        if (e instanceof ApiError && e.status === 404) {
-          dropLocal();
-          return true;
-        }
+        // 既にサーバに無い(別端末で削除済み等)なら、消えたままでよい
+        if (e instanceof ApiError && e.status === 404) return true;
+        // 失敗: 元に戻す
+        graceRef.current.delete(tabId);
+        if (serverTab) serverTabsRef.current.set(tabId, serverTab);
+        publishLatest();
+        if (buf) writeBuffer(tabId, buf);
+        const restored: TabState = { ...removed, save: removed.save === 'saving' ? 'saved' : removed.save };
+        setTabs((prev) =>
+          prev.some((t) => t.tab_id === tabId)
+            ? prev
+            : [...prev, restored].sort((a, b) => a.position - b.position),
+        );
+        if (restored.dirty && restored.save === 'saved') armSave(tabId, (id) => void saveNow(id));
         return false;
       }
     },
-    [token, pin, markGrace, publishLatest],
+    [token, pin, markGrace, publishLatest, armSave, saveNow],
   );
 
   // ---- サーバ側の変更の取り込み ----

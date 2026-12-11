@@ -28,6 +28,14 @@ function getBaseKey(): Promise<string> {
   return cachedBaseKey;
 }
 
+/**
+ * notes/ip-hash-secret の値。IP ハッシュのほか、通信の暗号化層(transport.ts)の
+ * サーバ鍵の派生元にも使う(用途ラベルで分けているので互いの値は推測できない)。
+ */
+export function ipHashBaseKey(): Promise<string> {
+  return getBaseKey();
+}
+
 /** IP ハッシュ鍵の取得を init フェーズで開始する(origin.ts の prefetchOriginSecret と同じ狙い)。 */
 export function prefetchIpHashKey(): void {
   void getBaseKey().catch(() => {});

@@ -1,11 +1,15 @@
 import type { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
 import { ok, badRequest, notFound, conflict, forbidden, tooManyRequests, serverError } from '../../lib/response';
 import { noStore } from '../../lib/notes/http';
-import { passesOriginCheck } from '../../lib/notes/origin';
+import { sealed } from '../../lib/notes/transport';
+import { passesOriginCheck, prefetchOriginSecret } from '../../lib/notes/origin';
 import { resolveTokenThrottled, modeOf } from '../../lib/notes/tokens';
 import { pinGateResponse } from '../../lib/notes/pin';
 import { reorderTabs } from '../../lib/notes/tabs';
 import { MAX_TABS_HARD, MIN_SAVE_INTERVAL_MS } from '../../lib/notes/limits';
+
+// 秘密の取得を init フェーズで先行させ、初回リクエストの応答に往復を乗せない(get-memo と同じ)
+prefetchOriginSecret();
 
 /**
  * POST /m/tabs/reorder — タブの並べ替え。tab_id の配列を受けて position を振り直す。
@@ -13,7 +17,7 @@ import { MAX_TABS_HARD, MIN_SAVE_INTERVAL_MS } from '../../lib/notes/limits';
  * 書き込みなので他の書き込み経路と同じゲートを同じ順で通す
  * (オリジン検証 → スロットル付きトークン解決 → 読み取り専用拒否 → PIN)。
  */
-export async function handler(event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> {
+async function handle(event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> {
   try {
     if (!(await passesOriginCheck(event))) return noStore(forbidden('forbidden'));
     let body: Record<string, unknown>;
@@ -52,3 +56,6 @@ export async function handler(event: APIGatewayProxyEvent): Promise<APIGatewayPr
     return noStore(serverError());
   }
 }
+
+// 本文は経路上で読めないよう暗号化して受け渡す(lib/notes/transport.ts)
+export const handler = sealed(handle);

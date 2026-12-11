@@ -3,6 +3,7 @@ import { GetCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
 import { docClient } from '../../lib/dynamo';
 import { ok, notFound, unauthorized, forbidden, tooManyRequests, serverError } from '../../lib/response';
 import { noStore } from '../../lib/notes/http';
+import { sealed } from '../../lib/notes/transport';
 import { passesOriginCheck, prefetchOriginSecret } from '../../lib/notes/origin';
 import { resolveToken, modeOf } from '../../lib/notes/tokens';
 import { checkMemoPin } from '../../lib/notes/pin';
@@ -16,7 +17,7 @@ const TABS_TABLE = process.env.TABS_TABLE!;
 /** 同梱するアクセス履歴の件数(メモ画面の折りたたみパネル用)。 */
 const ACCESS_LOG_ENTRIES = 20;
 
-// このハンドラは notes で最も呼ばれる読み取りパス(画面表示中は30秒ごとのポーリングも来る)。
+// このハンドラは notes で最も呼ばれる読み取りパス(画面表示中は数秒ごとのポーリングも来る)。
 // 2つの秘密をハンドラ内で初めて触ると Secrets Manager への往復が直列で応答時間に乗るため、
 // init フェーズで並列に先行取得しておく。
 prefetchOriginSecret();
@@ -62,7 +63,7 @@ async function queryAllTabs(memo_id: string): Promise<Tab[]> {
  *   first_tab=true なら先頭タブも含める。どちらかを指定したら、それ以外のタブは
  *   title/version/position/byte_size のメタだけ返す(遅延読み込み)。両方省略なら全タブ本文。
  */
-export async function handler(event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> {
+async function handle(event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> {
   try {
     if (!(await passesOriginCheck(event))) return noStore(forbidden('forbidden'));
     let body: Record<string, unknown>;
@@ -171,3 +172,6 @@ export async function handler(event: APIGatewayProxyEvent): Promise<APIGatewayPr
     return noStore(serverError());
   }
 }
+
+// 本文は経路上で読めないよう暗号化して受け渡す(lib/notes/transport.ts)
+export const handler = sealed(handle);

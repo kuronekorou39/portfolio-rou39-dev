@@ -211,6 +211,7 @@ export class NotesApiStack extends cdk.Stack {
     // 有効性検証とレート制御を同時に行うため tokens は RW。users には一切アクセスさせない。
     const writeGrants = (fn: nodejs.NodejsFunction, transact: boolean) => {
       props.originVerifySecret.grantRead(fn); // x-origin-verify 照合用
+      props.ipHashSecret.grantRead(fn); // 本文暗号化のサーバ鍵の派生元(lib/notes/transport.ts)
       props.tokensTable.grantReadWriteData(fn);
       props.tabsTable.grantReadWriteData(fn);
       props.memosTable.grantReadWriteData(fn); // tab_count カウンタ / updated_at
@@ -220,12 +221,17 @@ export class NotesApiStack extends cdk.Stack {
       }
     };
 
+    // 書き込み系は get-memo と同じ理由で 512MB / 10秒。128MB/3秒では保存が p50 1.1s・p90 2.9s で
+    // タイムアウトに接触し、書けたのに応答が失われた保存の再送が偽の競合(409)になっていた(2026-12)。
+    const writeFnSizing = { memorySize: 512, timeout: cdk.Duration.seconds(10) };
+
     const saveTabFn = new nodejs.NodejsFunction(this, 'SaveTabFn', {
       runtime,
       entry: path.join(handlerDir, 'save-tab.ts'),
       handler: 'handler',
       environment: commonEnv,
       bundling,
+      ...writeFnSizing,
       reservedConcurrentExecutions: 20,
     });
     writeGrants(saveTabFn, false);
@@ -236,6 +242,7 @@ export class NotesApiStack extends cdk.Stack {
       handler: 'handler',
       environment: commonEnv,
       bundling,
+      ...writeFnSizing,
       reservedConcurrentExecutions: 10,
     });
     writeGrants(createTabFn, true);
@@ -246,6 +253,7 @@ export class NotesApiStack extends cdk.Stack {
       handler: 'handler',
       environment: commonEnv,
       bundling,
+      ...writeFnSizing,
       reservedConcurrentExecutions: 10,
     });
     writeGrants(deleteTabFn, true);
@@ -256,6 +264,7 @@ export class NotesApiStack extends cdk.Stack {
       handler: 'handler',
       environment: commonEnv,
       bundling,
+      ...writeFnSizing,
       reservedConcurrentExecutions: 10,
     });
     writeGrants(reorderTabsFn, true); // position の一括更新に TransactWrite を使う
@@ -266,10 +275,24 @@ export class NotesApiStack extends cdk.Stack {
       handler: 'handler',
       environment: commonEnv,
       bundling,
+      memorySize: writeFnSizing.memorySize,
       timeout: cdk.Duration.seconds(20), // 最大40タブ(premium)の逐次保存
       reservedConcurrentExecutions: 10,
     });
     writeGrants(flushFn, false);
+
+    // --- 本文暗号化のサーバ公開鍵(公開: GET /m/key) ---
+    // 公開鍵を返すだけ。鍵は notes/ip-hash-secret から派生する(lib/notes/transport.ts)
+    const transportKeyFn = new nodejs.NodejsFunction(this, 'TransportKeyFn', {
+      runtime,
+      entry: path.join(handlerDir, 'transport-key.ts'),
+      handler: 'handler',
+      environment: commonEnv,
+      bundling,
+      memorySize: 256,
+      reservedConcurrentExecutions: 10,
+    });
+    props.ipHashSecret.grantRead(transportKeyFn);
 
     this.issueMemoFn = issueMemoFn;
     this.getMemoFn = getMemoFn;
@@ -325,6 +348,7 @@ export class NotesApiStack extends cdk.Stack {
     mTabs.addResource('delete').addMethod('POST', new apigateway.LambdaIntegration(deleteTabFn));
     mTabs.addResource('reorder').addMethod('POST', new apigateway.LambdaIntegration(reorderTabsFn));
     m.addResource('flush').addMethod('POST', new apigateway.LambdaIntegration(flushFn));
+    m.addResource('key').addMethod('GET', new apigateway.LambdaIntegration(transportKeyFn));
 
     new cdk.CfnOutput(this, 'NotesApiUrl', { value: this.api.url });
   }

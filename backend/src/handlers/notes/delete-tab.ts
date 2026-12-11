@@ -1,14 +1,18 @@
 import type { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
 import { ok, notFound, conflict, forbidden, tooManyRequests, serverError } from '../../lib/response';
 import { noStore } from '../../lib/notes/http';
-import { passesOriginCheck } from '../../lib/notes/origin';
+import { sealed } from '../../lib/notes/transport';
+import { passesOriginCheck, prefetchOriginSecret } from '../../lib/notes/origin';
 import { resolveTokenThrottled, modeOf } from '../../lib/notes/tokens';
 import { pinGateResponse } from '../../lib/notes/pin';
 import { deleteTab } from '../../lib/notes/tabs';
 import { MIN_SAVE_INTERVAL_MS } from '../../lib/notes/limits';
 
+// 秘密の取得を init フェーズで先行させ、初回リクエストの応答に往復を乗せない(get-memo と同じ)
+prefetchOriginSecret();
+
 /** POST /m/tabs/delete — タブ削除(最後の1枚は不可)。 */
-export async function handler(event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> {
+async function handle(event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> {
   try {
     if (!(await passesOriginCheck(event))) return noStore(forbidden('forbidden'));
     let body: Record<string, unknown>;
@@ -36,3 +40,6 @@ export async function handler(event: APIGatewayProxyEvent): Promise<APIGatewayPr
     return noStore(serverError());
   }
 }
+
+// 本文は経路上で読めないよう暗号化して受け渡す(lib/notes/transport.ts)
+export const handler = sealed(handle);
