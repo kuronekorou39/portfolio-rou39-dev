@@ -22,6 +22,10 @@ export default function Layout() {
         fontFamily: 'var(--font-sans)',
       }}
     >
+      {/* 空気感の層(粒子・四隅の暗がり)。飾りだけで操作は素通しする */}
+      <div className="film-grain" aria-hidden />
+      <div className="vignette" aria-hidden />
+
       {/* ヘッダー */}
       <header
         style={{
@@ -67,7 +71,7 @@ export default function Layout() {
           <span
             style={{
               fontFamily: 'var(--font-mono)',
-              fontSize: 9,
+              fontSize: 10,
               letterSpacing: 4,
               color: 'var(--color-gold)',
               marginTop: 2,

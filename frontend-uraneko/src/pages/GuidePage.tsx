@@ -1,4 +1,4 @@
-import { Fragment, useRef, useState } from 'react';
+import { Fragment, createContext, useContext, useRef, useState } from 'react';
 import type { ReactNode, CSSProperties } from 'react';
 import SectionLabel from '../components/bar/SectionLabel';
 import Ornament from '../components/bar/Ornament';
@@ -219,30 +219,6 @@ function FakeQr({ size = 96 }: { size?: number }) {
 }
 
 // ---------- 小物 ----------
-function Term({ label, children }: { label: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        style={{ background: 'none', border: 'none', padding: 0, font: 'inherit', color: 'var(--color-gold-bright)', borderBottom: '1px dotted var(--color-gold)', cursor: 'pointer' }}
-      >
-        {label}
-      </button>
-      {open && (
-        <span
-          className="anim-soft"
-          style={{ display: 'block', margin: '8px 0 4px', padding: '10px 14px', borderLeft: '2px solid var(--color-gold)', background: 'rgba(184,181,172,0.05)', fontSize: 12.5, lineHeight: 1.9, color: 'var(--muted)' }}
-        >
-          {children}
-        </span>
-      )}
-    </>
-  );
-}
-
 function Accordion({
   n,
   title,
@@ -273,11 +249,11 @@ function Accordion({
         style={{ width: '100%', background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 12, padding: '16px 4px', textAlign: 'left' }}
       >
         {n && <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, letterSpacing: 2, color: 'var(--color-gold)', minWidth: 48 }}>{n}</span>}
-        <span style={{ flex: 1, fontFamily: 'var(--font-serif-jp)', fontSize: n ? 16 : 14, fontWeight: 300, letterSpacing: n ? 3 : 1, color: 'var(--color-fg)' }}>{title}</span>
+        <span style={{ flex: 1, fontFamily: 'var(--font-serif-jp)', fontSize: n ? 16 : 14, fontWeight: 400, letterSpacing: n ? 3 : 1, color: 'var(--color-fg)' }}>{title}</span>
         <span style={{ color: 'var(--color-gold)', fontSize: 13, transform: open ? 'rotate(90deg)' : 'none', transition: 'transform .2s' }}>▸</span>
       </button>
       {open && (
-        <div className="anim-soft" style={{ padding: '0 4px 22px', fontFamily: 'var(--font-serif-jp)', fontSize: 13.5, lineHeight: 2, color: 'var(--muted)', fontWeight: 300 }}>
+        <div className="anim-soft" style={{ padding: '0 4px 22px', fontFamily: 'var(--font-serif-jp)', fontSize: 13.5, lineHeight: 2, color: 'var(--muted)', fontWeight: 400 }}>
           {children}
         </div>
       )}
@@ -323,7 +299,7 @@ function Shot({ title, caption, children }: { title: string; caption?: ReactNode
             padding: '7px 10px',
             borderBottom: '1px solid rgba(168,166,158,0.18)',
             fontFamily: 'var(--font-mono)',
-            fontSize: 9,
+            fontSize: 10,
             letterSpacing: 2,
             color: 'var(--dim)',
           }}
@@ -344,43 +320,78 @@ function Shot({ title, caption, children }: { title: string; caption?: ReactNode
   );
 }
 
-// 擬似スクショ上の番号ふせん。Legend の番号と対応する。
+// 擬似スクショ上の番号ふせん。PinShot の中ではボタンになり、押すとその番号の説明だけを出す
+// (説明を全部並べると文字の壁になるので、1つずつ見せる)。
+type PinNote = { n: number; t: string; d: ReactNode };
+const PinCtx = createContext<{ active: number; select: (n: number) => void } | null>(null);
+
+const pinBase: CSSProperties = {
+  display: 'inline-grid',
+  placeItems: 'center',
+  width: 18,
+  height: 18,
+  flexShrink: 0,
+  borderRadius: '50%',
+  background: PIN_BG,
+  color: 'var(--color-deep)',
+  fontFamily: 'var(--font-mono)',
+  fontSize: 10,
+  fontWeight: 700,
+  lineHeight: 1,
+};
+
 function Pin({ n, style }: { n: number; style?: CSSProperties }) {
+  const ctx = useContext(PinCtx);
+  if (!ctx) return <span style={{ ...pinBase, ...style }}>{n}</span>;
+  const on = ctx.active === n;
   return (
-    <span
+    <button
+      type="button"
+      onClick={() => ctx.select(n)}
+      aria-pressed={on}
+      aria-label={`説明 ${n} を見る`}
+      // 未選択のふせんは外周がゆっくり広がり、押せることを示す
+      className={on ? undefined : 'pin-ping'}
       style={{
-        display: 'inline-grid',
-        placeItems: 'center',
-        width: 16,
-        height: 16,
-        flexShrink: 0,
-        borderRadius: '50%',
-        background: PIN_BG,
-        color: 'var(--color-deep)',
-        fontFamily: 'var(--font-mono)',
-        fontSize: 9,
-        fontWeight: 700,
-        lineHeight: 1,
+        ...pinBase,
+        border: 'none',
+        padding: 0,
+        cursor: 'pointer',
+        position: 'relative',
+        opacity: on ? 1 : 0.75,
+        boxShadow: on ? '0 0 0 3px rgba(214,183,110,0.35)' : 'none',
         ...style,
       }}
     >
       {n}
-    </span>
+    </button>
   );
 }
 
-function Legend({ items }: { items: { n: number; t: string; d: ReactNode }[] }) {
+function PinShot({ title, caption, notes, children }: { title: string; caption?: ReactNode; notes: PinNote[]; children: ReactNode }) {
+  const [active, setActive] = useState(notes[0].n);
+  const note = notes.find((x) => x.n === active) ?? notes[0];
   return (
-    <div style={{ margin: '10px 0 4px' }}>
-      {items.map((it) => (
-        <div key={it.n} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '5px 0' }}>
-          <Pin n={it.n} style={{ marginTop: 4 }} />
-          <div style={{ flex: 1, minWidth: 0, fontSize: 12.5, lineHeight: 1.9, color: 'var(--muted)' }}>
-            <b style={{ color: 'var(--color-fg)', fontWeight: 400 }}>{it.t}</b> — {it.d}
-          </div>
+    <PinCtx.Provider value={{ active, select: setActive }}>
+      <Shot title={title} caption={caption}>
+        {children}
+      </Shot>
+      <div
+        key={note.n}
+        className="anim-soft"
+        style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '10px 12px', borderLeft: `2px solid ${PIN_BG}`, background: 'rgba(214,183,110,0.05)', margin: '4px 0 6px' }}
+      >
+        <span style={{ ...pinBase, marginTop: 3 }}>{note.n}</span>
+        <div style={{ flex: 1, minWidth: 0, fontSize: 13, lineHeight: 1.8, color: 'var(--muted)' }}>
+          <b style={{ color: 'var(--color-fg)', fontWeight: 500 }}>{note.t}</b>
+          <br />
+          {note.d}
         </div>
-      ))}
-    </div>
+      </div>
+      <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, letterSpacing: 1, color: 'var(--dim)', marginBottom: 6 }}>
+        番号をタップで切り替え
+      </div>
+    </PinCtx.Provider>
   );
 }
 
@@ -407,7 +418,7 @@ function FakeField({ value, caret, style }: { value: string; caret?: boolean; st
 
 function FakeLabel({ children }: { children: ReactNode }) {
   return (
-    <div style={{ fontFamily: 'var(--font-mono)', fontSize: 9, letterSpacing: 2, color: 'var(--color-gold)', margin: '12px 0 5px' }}>
+    <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, letterSpacing: 2, color: 'var(--color-gold)', margin: '12px 0 5px' }}>
       {children}
     </div>
   );
@@ -537,7 +548,7 @@ const th: CSSProperties = {
 };
 const td: CSSProperties = {
   fontSize: 12.5,
-  fontWeight: 300,
+  fontWeight: 400,
   color: 'var(--muted)',
   padding: '10px 8px',
   borderBottom: '1px solid var(--faint)',
@@ -566,60 +577,6 @@ function CmpTable({ columns, rows }: { columns: string[]; rows: ReactNode[][] })
   );
 }
 
-// 比較表の見出し。種別グリフと色で「取引所の表/ウォレットの表」を一目で分ける。
-function CmpHead({ icon, accent, children }: { icon: ReactNode; accent?: string; children: ReactNode }) {
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '18px 0 2px' }}>
-      {icon}
-      <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, letterSpacing: 2, color: accent ?? 'var(--color-gold)' }}>{children}</span>
-    </div>
-  );
-}
-
-function Card({ children, style }: { children: ReactNode; style?: CSSProperties }) {
-  return (
-    <div style={{ flex: 1, minWidth: 220, border: '1px solid var(--faint)', background: 'var(--color-panel)', padding: '16px 18px', ...style }}>{children}</div>
-  );
-}
-
-function CoinCard({ coin, name, tag, pros, cons }: { coin: 'btc' | 'ltc'; name: string; tag: string; pros: string[]; cons: string[] }) {
-  return (
-    <Card>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-        <CoinIcon coin={coin} size={30} />
-        <span style={{ fontFamily: 'var(--font-serif-jp)', fontSize: 16, fontWeight: 300, letterSpacing: 2, color: 'var(--color-fg)' }}>{name}</span>
-      </div>
-      <div style={{ fontFamily: 'var(--font-serif-jp)', fontSize: 12, color: 'var(--muted)', fontWeight: 300, marginBottom: 12, lineHeight: 1.7 }}>{tag}</div>
-      <div style={{ fontFamily: 'var(--font-serif-jp)', fontSize: 12.5, lineHeight: 1.9, fontWeight: 300 }}>
-        {pros.map((p) => (
-          <div key={p} style={{ color: 'var(--muted)' }}>
-            <Mk good>○</Mk> {p}
-          </div>
-        ))}
-        {cons.map((c) => (
-          <div key={c} style={{ color: 'var(--dim)' }}>
-            <Mk>△</Mk> {c}
-          </div>
-        ))}
-      </div>
-    </Card>
-  );
-}
-
-// 取引所 / ウォレットの役割カード。accent で種別色を上辺と名前に効かせる。
-function DefCard({ icon, name, tag, note, accent }: { icon: ReactNode; name: string; tag: string; note: ReactNode; accent?: string }) {
-  return (
-    <Card style={accent ? { borderTop: `2px solid ${accent}` } : undefined}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-        {icon}
-        <span style={{ fontFamily: 'var(--font-serif-jp)', fontSize: 16, fontWeight: 300, letterSpacing: 2, color: accent ?? 'var(--color-fg)' }}>{name}</span>
-      </div>
-      <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, letterSpacing: 2, color: 'var(--color-gold)', marginBottom: 10 }}>{tag}</div>
-      <div style={{ fontFamily: 'var(--font-serif-jp)', fontSize: 12.5, lineHeight: 1.9, fontWeight: 300, color: 'var(--muted)' }}>{note}</div>
-    </Card>
-  );
-}
-
 /**
  * 概要の矩形 → 詳細アコーディオンへ。ヘッダー高ぶんの余白を空けて着地させる。
  * (Layout のヘッダーは position:sticky 指定だが、index.css の html/body の overflow-x:hidden で
@@ -634,11 +591,41 @@ function scrollToAnchor(el: HTMLDivElement | null) {
   window.scrollTo({ top: Math.max(0, top), behavior: reduce ? 'auto' : 'smooth' });
 }
 
+// STEP 1 の分岐。「もう持っているか」だけを聞き、合うルートだけを見せる。
+type Have = 'yes' | 'no' | null;
+
+function Choice({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={on}
+      style={{
+        flex: 1,
+        padding: '12px 10px',
+        border: `1px solid ${on ? 'var(--color-gold-bright)' : 'rgba(168,166,158,0.35)'}`,
+        background: on ? 'rgba(184,181,172,0.1)' : 'transparent',
+        color: on ? 'var(--color-fg)' : 'var(--muted)',
+        fontFamily: 'var(--font-serif-jp)',
+        fontSize: 14,
+        letterSpacing: 1,
+        cursor: 'pointer',
+        transition: 'background .15s, border-color .15s, color .15s',
+      }}
+    >
+      {children}
+    </button>
+  );
+}
+
+const strong = { color: 'var(--color-fg)', fontWeight: 500 } as const;
+
 export default function GuidePage() {
   const isNarrow = useIsNarrow();
   // 小型スマホ(iPhone SE 等)。4ノードのルート図を1行に収めるためだけの追加ブレークポイント。
   const isTiny = useIsNarrow(400);
   const arrow = isNarrow ? '↓' : '→';
+  const [have, setHave] = useState<Have>(null);
 
   // STEP の開閉は概要の矩形からも操作するので親で持つ。初期は STEP 1 だけ開く。
   const [openSteps, setOpenSteps] = useState<Record<string, boolean>>({ '1': true });
@@ -662,7 +649,7 @@ export default function GuidePage() {
     {
       n: '1',
       t: '買う',
-      d: '取引所で BTC / LTC を用意',
+      d: 'BTC / LTC を用意',
       icon: (
         <>
           <CoinIcon coin="btc" size={22} />
@@ -670,57 +657,33 @@ export default function GuidePage() {
         </>
       ),
     },
-    { n: '2', t: '送る', d: '表示の QR / アドレスへ送金', icon: <QrIcon size={26} /> },
-    { n: '3', t: '受け取る', d: '自動でダウンロード＋メール', icon: <VideoDownloadIcon size={26} /> },
-  ];
-
-  // 用途別ルート(片方だけでもOK)
-  const routes: { title: string; who: string; nodes: NodeKind[]; note: ReactNode }[] = [
-    {
-      title: '取引所だけ',
-      who: '初めて・安心して買いたい',
-      nodes: ['yen', 'exchange', 'dest'],
-      note: '取引所で買って、そのまま決済ページのアドレスへ送る。初回は本人確認・送金審査あり。',
-    },
-    {
-      title: 'ウォレットだけ',
-      who: '既にコインがある・急ぎ',
-      nodes: ['yen', 'wallet', 'dest'],
-      note: 'すでに持っているコインを、自分のウォレットから送るだけ。取引所の審査を挟まないぶん速い。',
-    },
-    {
-      title: '取引所 → ウォレット',
-      who: '一通りやりたい・匿名性も重視',
-      nodes: ['yen', 'exchange', 'wallet', 'dest'],
-      note: '取引所で買って自分のウォレットへ移し、そこから送る。一般的なやり方。',
-    },
+    { n: '2', t: '送る', d: 'QR を読んで送金', icon: <QrIcon size={26} /> },
+    { n: '3', t: '受け取る', d: '自動でダウンロード', icon: <VideoDownloadIcon size={26} /> },
   ];
 
   const exRows: ReactNode[][] = [
-    [<BrandRow brand={BRAND.gmo} name="GMOコイン" />, '東証プライム系。手数料が比較的安いことで知られる', <Mk good>◎</Mk>, <Mk good>○</Mk>],
-    [<BrandRow brand={BRAND.coincheck} name="Coincheck" />, 'アプリが分かりやすく初心者に人気', <Mk good>◎</Mk>, <Mk good>○</Mk>],
-    [<BrandRow brand={BRAND.bitflyer} name="bitFlyer" />, 'BTC取引量が国内トップ級の大手', <Mk good>○</Mk>, <Mk good>○</Mk>],
-    [<BrandRow brand={BRAND.bitbank} name="bitbank" />, '取扱通貨が多く、板取引でスプレッドが有利', <Mk good>○</Mk>, <Mk good>○</Mk>],
+    [<BrandRow brand={BRAND.gmo} name="GMOコイン" />, '手数料が比較的安い', <Mk good>◎</Mk>],
+    [<BrandRow brand={BRAND.coincheck} name="Coincheck" />, 'アプリが分かりやすい', <Mk good>◎</Mk>],
+    [<BrandRow brand={BRAND.bitflyer} name="bitFlyer" />, 'BTC 取引量が国内トップ級', <Mk good>○</Mk>],
+    [<BrandRow brand={BRAND.bitbank} name="bitbank" />, '取扱通貨が多い', <Mk good>○</Mk>],
   ];
 
   const wRows: ReactNode[][] = [
-    [<BrandRow brand={BRAND.trust} name="Trust Wallet" />, 'スマホアプリ', <Mk good>BTC・LTC</Mk>, '無料・多通貨・初心者向け'],
-    [<BrandRow brand={BRAND.exodus} name="Exodus" />, 'スマホ / PC', <Mk good>BTC・LTC</Mk>, '見やすい UI・多通貨'],
-    [<BrandRow brand={BRAND.metamask} name="MetaMask" />, 'スマホ / 拡張', <span style={{ color: 'var(--color-accent)' }}>BTCのみ</span>, 'ETH中心。LTC は非対応'],
-    [<BrandRow brand={BRAND.ledger} name="Ledger" />, 'ハードウェア', <Mk good>BTC・LTC</Mk>, '最も安全・有料'],
+    [<BrandRow brand={BRAND.trust} name="Trust Wallet" />, 'スマホ', <Mk good>BTC・LTC</Mk>],
+    [<BrandRow brand={BRAND.exodus} name="Exodus" />, 'スマホ / PC', <Mk good>BTC・LTC</Mk>],
+    [<BrandRow brand={BRAND.metamask} name="MetaMask" />, 'スマホ / 拡張', <span style={{ color: 'var(--color-accent)' }}>BTC のみ</span>],
+    [<BrandRow brand={BRAND.ledger} name="Ledger" />, '専用機器(有料)', <Mk good>BTC・LTC</Mk>],
   ];
 
   return (
     <div style={{ maxWidth: 780, margin: '0 auto' }}>
       {/* ヒーロー */}
       <SectionLabel style={{ marginBottom: 12 }}>— PAYMENT GUIDE</SectionLabel>
-      <h1 style={{ fontFamily: 'var(--font-serif-jp)', fontSize: 'clamp(24px, 6vw, 34px)', fontWeight: 200, letterSpacing: 4, margin: '0 0 14px', color: 'var(--color-fg)' }}>
+      <h1 style={{ fontFamily: 'var(--font-serif-jp)', fontSize: 'clamp(24px, 6vw, 34px)', fontWeight: 200, letterSpacing: 4, margin: '0 0 12px', color: 'var(--color-fg)' }}>
         はじめての送金ガイド
       </h1>
-      <p style={{ fontFamily: 'var(--font-serif-jp)', fontSize: 14, lineHeight: 2, fontWeight: 300, color: 'var(--muted)', margin: '0 0 28px' }}>
-        暗号資産(BTC / LTC)での支払いを、はじめての方にもわかるように。基本は
-        <b style={{ color: 'var(--color-fg)' }}>3ステップ</b>。
-        <span style={{ color: 'var(--color-gold-bright)' }}>下線の用語</span>や項目はタップで開きます。
+      <p style={{ fontFamily: 'var(--font-serif-jp)', fontSize: 14, lineHeight: 1.9, color: 'var(--muted)', margin: '0 0 28px' }}>
+        支払いは BTC / LTC。<b style={strong}>3ステップ</b>で終わります。
       </p>
 
       {/* 3ステップ概要(矩形を押すと、その詳細を開いてそこまでスクロールする) */}
@@ -733,25 +696,27 @@ export default function GuidePage() {
               style={{
                 flex: 1,
                 display: 'flex',
-                flexDirection: 'column',
+                flexDirection: isNarrow ? 'row' : 'column',
                 alignItems: 'center',
+                gap: isNarrow ? 14 : 0,
                 border: '1px solid var(--faint)',
                 background: 'var(--color-panel)',
-                padding: '20px 16px',
-                textAlign: 'center',
+                padding: isNarrow ? '14px 16px' : '20px 16px',
+                textAlign: isNarrow ? 'left' : 'center',
                 font: 'inherit',
                 color: 'inherit',
                 cursor: 'pointer',
               }}
             >
-              <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, letterSpacing: 3, color: 'var(--color-gold)', marginBottom: 8 }}>STEP {s.n}</div>
-              <div style={{ fontFamily: 'var(--font-serif-jp)', fontSize: 22, fontWeight: 300, letterSpacing: 4, color: 'var(--color-fg)', marginBottom: 8 }}>{s.t}</div>
-              <div style={{ fontFamily: 'var(--font-serif-jp)', fontSize: 12, fontWeight: 300, color: 'var(--muted)', lineHeight: 1.7 }}>{s.d}</div>
-              <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 8, height: 32, marginTop: 10 }}>{s.icon}</div>
-              <div style={{ marginTop: 'auto', paddingTop: 12, fontFamily: 'var(--font-mono)', fontSize: 9, letterSpacing: 2, color: 'var(--color-gold)' }}>詳しく ▾</div>
+              <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, letterSpacing: 3, color: 'var(--color-gold)', marginBottom: isNarrow ? 0 : 8, minWidth: isNarrow ? 44 : undefined }}>STEP {s.n}</div>
+              <div style={{ flex: isNarrow ? 1 : undefined }}>
+                <div style={{ fontFamily: 'var(--font-serif-jp)', fontSize: isNarrow ? 18 : 22, fontWeight: 300, letterSpacing: 4, color: 'var(--color-fg)', marginBottom: 4 }}>{s.t}</div>
+                <div style={{ fontFamily: 'var(--font-serif-jp)', fontSize: 12.5, color: 'var(--muted)', lineHeight: 1.7 }}>{s.d}</div>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 8, height: 32, marginTop: isNarrow ? 0 : 12 }}>{s.icon}</div>
             </button>
             {i < steps.length - 1 && (
-              <div aria-hidden style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-gold)', fontSize: 18, padding: isNarrow ? '6px 0' : '0 12px' }}>{arrow}</div>
+              <div aria-hidden style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-gold)', fontSize: 16, padding: isNarrow ? '4px 0' : '0 12px' }}>{arrow}</div>
             )}
           </Fragment>
         ))}
@@ -760,93 +725,92 @@ export default function GuidePage() {
       {/* 手順を詳しく */}
       <SectionLabel style={{ marginTop: 40, marginBottom: 2 }}>— 手順を詳しく</SectionLabel>
       <div>
-        {/* STEP 1 買う */}
+        {/* STEP 1 買う:持っているかどうかで分岐 */}
         <Accordion n="STEP 1" title="買う" {...stepProps('1')}>
-          <Sub>どの通貨を使う?</Sub>
-          <div style={{ display: 'flex', flexDirection: isNarrow ? 'column' : 'row', gap: 14 }}>
-            <CoinCard
-              coin="btc"
-              name="BTC ビットコイン"
-              tag="最も普及した主要通貨。持っている人が多い。"
-              pros={['最も広く対応している', '知名度が高く安心']}
-              cons={['確認が遅め(約10分)', '混雑時は手数料が上がることも']}
-            />
-            <CoinCard
-              coin="ltc"
-              name="LTC ライトコイン"
-              tag="ビットコインの軽量版。送金に向く。"
-              pros={['確認が速い(約2.5分)', '手数料が安定して低め']}
-              cons={['BTC より知名度は低い']}
-            />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
+            <CoinIcon coin="btc" size={22} />
+            <CoinIcon coin="ltc" size={22} />
+            <span>
+              BTC か LTC、<b style={strong}>どちらでも</b>払えます。
+            </span>
           </div>
-          <div style={{ fontSize: 12, color: 'var(--dim)', lineHeight: 1.8, marginTop: 8 }}>
-            どちらでも購入できます。使い慣れている方・お持ちの方で。ETH / USDT などのステーブルコイン等は
-            <b style={{ color: 'var(--muted)' }}>現在未対応</b>です。
+          <div style={{ fontSize: 12.5, color: 'var(--dim)', marginBottom: 16 }}>LTC は着金が速め(約2.5分)。ETH・USDT などは未対応。</div>
+
+          <Sub>もう持っていますか?</Sub>
+          <div style={{ display: 'flex', gap: 10, margin: '8px 0 14px' }}>
+            <Choice on={have === 'yes'} onClick={() => setHave('yes')}>持っている</Choice>
+            <Choice on={have === 'no'} onClick={() => setHave('no')}>まだ持っていない</Choice>
           </div>
 
-          <Sub>どのルートで用意する?</Sub>
-          <div style={{ display: 'flex', flexDirection: isNarrow ? 'column' : 'row', gap: 14, margin: '10px 0 16px' }}>
-            <DefCard
-              icon={<ExchangeIcon size={26} color={EXCHANGE.fg} />}
-              accent={EXCHANGE.fg}
-              name="取引所"
-              tag="円で買う・換金する"
-              note={
-                <>
-                  円 ⇄ BTC / LTC の両替所。<b style={{ color: 'var(--color-fg)' }}>円に戻せるのは取引所だけ</b>。
-                  口座開設に本人確認が要ります。
-                </>
-              }
-            />
-            <DefCard
-              icon={<WalletIcon size={26} color={WALLET.fg} />}
-              accent={WALLET.fg}
-              name="ウォレット"
-              tag="持つ・送る"
-              note={
-                <>
-                  自分の財布。<b style={{ color: 'var(--color-fg)' }}>審査がなくすぐ送れる</b>のが利点。
-                  買う機能は基本ありません。
-                </>
-              }
-            />
-          </div>
-          <div style={{ fontSize: 12.5, color: 'var(--muted)', lineHeight: 1.9, fontWeight: 300, marginBottom: 10 }}>
-            <b style={{ color: 'var(--color-fg)' }}>どちらか一方だけでも大丈夫</b>です。合うルートを選んでください。
-          </div>
-          {routes.map((r) => (
-            <RouteCard key={r.title} {...r} isNarrow={isNarrow} isTiny={isTiny} />
-          ))}
-          <div style={{ fontSize: 11.5, color: 'var(--dim)', lineHeight: 1.85, margin: '2px 0 6px' }}>
-            矢印 <b style={{ color: 'var(--muted)' }}>↔</b> は行き来できる関係(取引所なら<b style={{ color: 'var(--muted)' }}>円に戻す＝換金</b>もできる)、
-            <b style={{ color: 'var(--muted)' }}>→</b> は片道。
-            <span style={{ color: 'var(--color-fg)' }}>円</span>と<span style={{ color: 'var(--color-fg)' }}>送金先</span>はどのルートも同じで、
-            選ぶのは<b style={{ color: 'var(--color-fg)' }}>あいだの道具</b>だけ。
-          </div>
+          {have === 'yes' && (
+            <div className="anim-soft">
+              <RouteCard
+                title="ウォレットから送るだけ"
+                who="いちばん速い"
+                nodes={['wallet', 'dest']}
+                note="取引所に置いたままでも、そこから直接送れます。"
+                isNarrow={isNarrow}
+                isTiny={isTiny}
+              />
+              <button
+                type="button"
+                onClick={() => revealStep('2')}
+                style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: 2, color: 'var(--color-gold-bright)' }}
+              >
+                STEP 2「送る」へ →
+              </button>
+            </div>
+          )}
 
-          <CmpHead icon={<ExchangeIcon size={18} color={EXCHANGE.fg} />} accent={EXCHANGE.fg}>取引所くらべ(買う・換金)</CmpHead>
-          <CmpTable columns={['取引所', '特徴', '初心者', 'BTC/LTC']} rows={exRows} />
-
-          <CmpHead icon={<WalletIcon size={18} color={WALLET.fg} />} accent={WALLET.fg}>ウォレットくらべ(持つ・送る)</CmpHead>
-          <CmpTable columns={['ウォレット', 'タイプ', '対応', '特徴']} rows={wRows} />
-
-          <div style={{ fontSize: 12, color: 'var(--dim)', lineHeight: 1.8, marginTop: 6 }}>
-            ※ 手数料・対応コインは変わるので、各公式で確認を。円への換金(売却)は取引所だけ。
-            <br />※ 左のタイルは行を見分けるための目印で、各社の公式ロゴではありません。
-          </div>
+          {have === 'no' && (
+            <div className="anim-soft">
+              <RouteCard
+                title="取引所で買って、そのまま送る"
+                who="はじめてならこれ"
+                nodes={['yen', 'exchange', 'dest']}
+                note={<>初回だけ<b style={strong}>本人確認</b>と<b style={strong}>送金審査</b>があります(数日かかることも)。</>}
+                isNarrow={isNarrow}
+                isTiny={isTiny}
+              />
+              <Accordion title="取引所をくらべる">
+                <CmpTable columns={['取引所', '特徴', '初心者']} rows={exRows} />
+                <div style={{ fontSize: 12, color: 'var(--dim)', lineHeight: 1.8, marginTop: 6 }}>
+                  ※ 手数料・対応コインは変わるので各公式で確認を。左のタイルは目印で、公式ロゴではありません。
+                </div>
+              </Accordion>
+              <Accordion title="自分のウォレットも使いたい">
+                <RouteCard
+                  title="取引所 → ウォレット → 送る"
+                  who="慣れている人向け"
+                  nodes={['yen', 'exchange', 'wallet', 'dest']}
+                  note="ウォレットからの送金は審査がないぶん速い。円に戻せるのは取引所だけ。"
+                  isNarrow={isNarrow}
+                  isTiny={isTiny}
+                />
+                <CmpTable columns={['ウォレット', 'タイプ', '対応']} rows={wRows} />
+              </Accordion>
+            </div>
+          )}
         </Accordion>
 
         {/* STEP 2 送る */}
         <Accordion n="STEP 2" title="送る" {...stepProps('2')}>
           <div>
-            やることは、決済ページに出る<b style={{ color: 'var(--color-fg)' }}>「数量」と「送金先アドレス」</b>を、
-            取引所かウォレットの送金画面に入れるだけ。QR を読み取れば、その2つは自動で入ります。
+            決済ページの <b style={strong}>QR を読む</b>だけ。送金先と数量が自動で入ります。
           </div>
 
-          <Sub>まず、決済ページに出るもの</Sub>
-          <Shot title="uraneko · 決済ページ(送金待ち)">
+          <Sub>決済ページ</Sub>
+          <PinShot
+            title="uraneko · 決済ページ(送金待ち)"
+            notes={[
+              { n: 1, t: '数量', d: '円ではなく BTC / LTC の数量。表示どおりそのまま送ります。' },
+              { n: 2, t: 'QR', d: '送金先と数量が両方入っています。手入力のミスを防げます。' },
+              { n: 3, t: '送金先アドレス', d: 'QR が使えないとき用。注文ごとに変わるので、必ずその画面のものを。' },
+              { n: 4, t: '送金待ち', d: '送るとこの画面のまま自動で切り替わります。' },
+            ]}
+          >
             <SectionLabel style={{ marginBottom: 10 }}>— PAYMENT · 送金</SectionLabel>
-            <div style={{ fontFamily: 'var(--font-serif-jp)', fontSize: 13, fontWeight: 300, letterSpacing: 1, color: 'var(--color-fg)', marginBottom: 4 }}>
+            <div style={{ fontFamily: 'var(--font-serif-jp)', fontSize: 13, letterSpacing: 1, color: 'var(--color-fg)', marginBottom: 4 }}>
               BTC で ¥{SAMPLE.jpy} を送金
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
@@ -857,7 +821,7 @@ export default function GuidePage() {
               <FakeQr size={96} />
               <Pin n={2} style={{ marginTop: 4 }} />
             </div>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 9, letterSpacing: 2, color: 'var(--color-gold)' }}>送金先アドレス(BTC ネットワーク)</div>
+            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, letterSpacing: 2, color: 'var(--color-gold)' }}>送金先アドレス(BTC ネットワーク)</div>
             <div style={{ display: 'flex', gap: 8, alignItems: 'stretch', marginTop: 6, flexWrap: 'wrap' }}>
               <code
                 style={{
@@ -896,29 +860,17 @@ export default function GuidePage() {
               送金を待っています…
               <Pin n={4} />
             </div>
-          </Shot>
-          <Legend
-            items={[
-              { n: 1, t: '数量', d: <>円ではなく <b style={{ color: 'var(--muted)' }}>BTC / LTC の数量</b>を、表示どおりそのまま送ります。</> },
-              {
-                n: 2,
-                t: 'QR',
-                d: (
-                  <Term label="送金先と数量が両方入っている">
-                    QR には送金先アドレスと送るべき数量が入っています。読み取れば手入力のミス(桁・アドレス
-                    間違い)を防げます。ネットワークも通常は自動で正しく選ばれます。
-                  </Term>
-                ),
-              },
-              { n: 3, t: '送金先アドレス', d: <>QR が使えないとき用。コピーして貼ります。<b style={{ color: 'var(--muted)' }}>アドレスは注文ごとに変わる</b>ので、必ずその画面のものを。</> },
-              { n: 4, t: '送金待ち', d: <>送ると<b style={{ color: 'var(--muted)' }}>この画面のまま自動で切り替わります</b>。手動更新は不要です。</> },
-            ]}
-          />
+          </PinShot>
 
-          <Sub>次に、取引所 / ウォレットで送る</Sub>
-          <Shot
-            title="取引所 / ウォレットの送金画面(共通イメージ)"
-            caption="※ 呼び方は各社で違います(「出金」「送付」「送金」など)。項目の意味は同じです。"
+          <Sub>取引所 / ウォレットの送金画面</Sub>
+          <PinShot
+            title="送金画面(共通イメージ)"
+            caption="※ 呼び方は各社で違います(「出金」「送付」など)。"
+            notes={[
+              { n: 5, t: '送付先の種類', d: '「プライベートウォレット」を選びます。' },
+              { n: 6, t: '保有者', d: '「ご本人さま(自分)」を選べば、受取人の氏名は不要です。' },
+              { n: 7, t: 'ネットワーク', d: 'BTC は Bitcoin、LTC は Litecoin。QR を読めば通常は自動です。' },
+            ]}
           >
             <FakeLabel>送付先の種類</FakeLabel>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -978,58 +930,35 @@ export default function GuidePage() {
             >
               送金する
             </div>
-          </Shot>
-          <Legend
-            items={[
-              {
-                n: 5,
-                t: '送付先の種類',
-                d: (
-                  <Term label="「プライベートウォレット」を選ぶ">
-                    取引所ではない送金先は「プライベートウォレット」を選びます。ここを間違えると送金先の登録が
-                    通らないことがあります。
-                  </Term>
-                ),
-              },
-              {
-                n: 6,
-                t: '保有者',
-                d: (
-                  <>
-                    <b style={{ color: 'var(--muted)' }}>「ご本人さま(自分)」</b>を選ぶと、受取人の氏名入力は不要です。
-                    架空の名前は入れないでください(凍結の原因になります)。
-                  </>
-                ),
-              },
-              { n: 7, t: 'ネットワーク', d: <>BTC は Bitcoin、LTC は Litecoin。QR を読めば通常は自動で正しく選ばれます。</> },
-            ]}
-          />
+          </PinShot>
+
+          {/* 事故につながる注意だけは、タップしなくても見える赤枠で残す */}
           <Warn>
-            必ず選んだ通貨の{' '}
-            <Term label="そのままのネットワーク">
-              BTC は Bitcoin、LTC は Litecoin ネットワーク。「BEP-20」など
-              <b style={{ color: 'var(--color-fg)' }}>別ネットワークは別物</b>で、そちらで送ると届かず戻らないことが
-              あります(QR を読めば通常は自動で正しく選ばれます)。
-            </Term>
-            {' '}で送ってください。
+            <b style={strong}>別のネットワーク(BEP-20 など)で送らない。</b>届かず、戻りません。
           </Warn>
-          <div style={{ marginTop: 4, padding: '12px 14px', border: '1px solid rgba(214,183,110,0.3)', background: 'rgba(184,181,172,0.05)', fontSize: 12.5, lineHeight: 1.9, color: 'var(--muted)' }}>
-            ◇ 取引所で「受取人(第三者)情報」の登録が必要な場合は、
-            <a href={CONTACT_MAILTO} style={{ color: 'var(--color-gold-bright)' }}> {CONTACT}</a>{' '}
-            までご連絡ください。登録に必要な情報を個別にお渡しします
-            <span style={{ color: 'var(--dim)' }}>(過去にやり取りのある方もどうぞ)</span>。
+          <Warn>
+            <b style={strong}>受取人に架空の名前を入れない。</b>口座凍結の原因になります。
+          </Warn>
+          <div style={{ fontSize: 12.5, lineHeight: 1.9, color: 'var(--dim)' }}>
+            「受取人(第三者)情報」が必要と言われたら →{' '}
+            <a href={CONTACT_MAILTO} style={{ color: 'var(--color-gold-bright)' }}>{CONTACT}</a>
           </div>
         </Accordion>
 
         {/* STEP 3 受け取る */}
         <Accordion n="STEP 3" title="受け取る" {...stepProps('3')}>
           <div>
-            送金が検知されると、開いたままの決済ページが<b style={{ color: 'var(--color-fg)' }}>自動でダウンロードに切り替わります</b>。
-            待っている間、何か操作する必要はありません。
+            着金すると、開いたままの画面が<b style={strong}>自動でダウンロードに切り替わります</b>。
           </div>
 
-          <Sub>切り替わったあとの画面</Sub>
-          <Shot title="uraneko · 決済ページ(送金の検知後)">
+          <Sub>切り替わったあと</Sub>
+          <PinShot
+            title="uraneko · 決済ページ(送金の検知後)"
+            notes={[
+              { n: 1, t: 'すぐ押せる', d: 'ブロックチェーンの最終確認を待たずに保存できます。' },
+              { n: 2, t: '期限が切れても大丈夫', d: 'LIBRARY(購入記録)から何度でも取り直せます。' },
+            ]}
+          >
             <SectionLabel style={{ marginBottom: 8 }}>— DELIVERED · CONFIRMING</SectionLabel>
             <div style={{ fontFamily: 'var(--font-serif-jp)', fontSize: 24, fontWeight: 200, letterSpacing: 4, color: 'var(--color-fg)', lineHeight: 1.3 }}>受け渡し可能</div>
             <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, letterSpacing: 2, color: 'var(--muted)', marginTop: 6 }}>payment detected — download now.</div>
@@ -1053,25 +982,16 @@ export default function GuidePage() {
               <Pin n={1} />
             </div>
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, marginTop: 12 }}>
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 9, letterSpacing: 1, color: 'var(--dim)', lineHeight: 1.9 }}>
+              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, letterSpacing: 1, color: 'var(--dim)', lineHeight: 1.9 }}>
                 ※ このリンクは購入者専用。共有不可。
                 <br />※ 有効期限 15 分。
               </span>
               <Pin n={2} style={{ marginTop: 14 }} />
             </div>
-          </Shot>
-          <Legend
-            items={[
-              { n: 1, t: 'すぐ押せる', d: <>ブロックチェーンの<b style={{ color: 'var(--muted)' }}>最終確認を待つ必要はありません</b>。押せばそのまま保存できます。</> },
-              { n: 2, t: '期限が切れても大丈夫', d: <>リンクの期限は 15 分ですが、<b style={{ color: 'var(--muted)' }}>LIBRARY(購入記録)から何度でも取り直せます</b>。</> },
-            ]}
-          />
+          </PinShot>
 
-          <Sub>画面は閉じてしまって大丈夫</Sub>
-          <div>
-            ご登録のメールにも受け渡しリンクが届きます。
-            ヘッダーの <b style={{ color: 'var(--color-fg)' }}>LIBRARY</b> からもいつでも取り直せるので、
-            送金したあとは画面を閉じて構いません(取引所の出金審査で反映が遅れても、着金し次第そのままお渡しします)。
+          <div style={{ marginTop: 10 }}>
+            メールにもリンクが届くので、<b style={strong}>送金後は画面を閉じても大丈夫</b>です。
           </div>
         </Accordion>
       </div>
@@ -1080,25 +1000,20 @@ export default function GuidePage() {
       <Head label="FAQ" title="よくある質問" />
       <div>
         <Accordion title="送金待ちが「時間切れ」になった">
-          大丈夫です。送金先アドレスは<b style={{ color: 'var(--color-fg)' }}>約7日間有効</b>で、画面が時間切れ表示に
-          なっても、着金すれば自動でお渡しします。ただし<b style={{ color: 'var(--color-fg)' }}>①そのアドレスの数量を送る
-          ②二重に送らない</b>。迷ったら新しい注文の新アドレス＋新数量で1回だけ送るのが確実です。
+          アドレスは<b style={strong}>約7日間有効</b>。着金すれば自動でお渡しします。
+          迷ったら、新しい注文を作ってそちらに<b style={strong}>1回だけ</b>送るのが確実です(二重送金に注意)。
         </Accordion>
-        <Accordion title="取引所で出金が「保留 / 審査中」になる">
-          取引所の初回審査(30分前後)です。当方側は正常で、コインはまだブロックチェーンに出ていないだけ。
-          審査が終わって着金すれば、自動でお渡しします。
+        <Accordion title="取引所で出金が「保留 / 審査中」">
+          取引所の初回審査です(30分前後)。終わって着金すれば、自動でお渡しします。
         </Accordion>
         <Accordion title="アドレスが前と変わっている">
-          注文を作り直すとアドレスも数量も新しくなります。<b style={{ color: 'var(--color-fg)' }}>使うアドレスと数量はセット</b>で、
-          どれか1つの注文にだけ送ってください(二重送金に注意)。
+          注文ごとに<b style={strong}>アドレスと数量はセット</b>で変わります。どれか1つの注文にだけ送ってください。
         </Accordion>
         <Accordion title="BTC で払ったのに LTC で届いた">
-          ごく少額(¥2,700 未満のBTC)のときだけ、送れずに自動変換されることがあります。
-          <b style={{ color: 'var(--color-fg)' }}>通常価格の購入なら、BTC はBTCのまま</b>届きます。
+          ¥2,700 未満のごく少額のときだけ、自動で変換されることがあります。通常は BTC のままです。
         </Accordion>
         <Accordion title="送金したのに反映されない">
-          まず取引所の<b style={{ color: 'var(--color-fg)' }}>出金履歴</b>を確認(「保留」でないか、送金ID=txid が出ているか)。
-          数時間たっても届かず不安なときは、<b style={{ color: 'var(--color-fg)' }}>注文番号</b>を添えてご連絡ください。
+          取引所の<b style={strong}>出金履歴</b>で「保留」でないか確認を。数時間たっても届かなければ、<b style={strong}>注文番号</b>を添えてご連絡ください。
         </Accordion>
       </div>
 
@@ -1106,11 +1021,11 @@ export default function GuidePage() {
 
       {/* 困ったら連絡 */}
       <div style={{ padding: '18px 20px', border: '1px solid rgba(214,183,110,0.35)', background: 'rgba(214,183,110,0.05)' }}>
-        <div style={{ fontFamily: 'var(--font-serif-jp)', fontSize: 14, fontWeight: 300, letterSpacing: 1, color: 'var(--color-gold-bright)', marginBottom: 8 }}>
+        <div style={{ fontFamily: 'var(--font-serif-jp)', fontSize: 14, fontWeight: 400, letterSpacing: 1, color: 'var(--color-gold-bright)', marginBottom: 8 }}>
           こまったら、気軽に連絡してね
         </div>
-        <p style={{ fontFamily: 'var(--font-serif-jp)', fontSize: 12.5, lineHeight: 2, letterSpacing: 1, color: 'var(--muted)', fontWeight: 300, margin: 0 }}>
-          わからないことは何でも大丈夫です。はじめての暗号資産でも、こちらで一緒に確認します。
+        <p style={{ fontFamily: 'var(--font-serif-jp)', fontSize: 13, lineHeight: 2, color: 'var(--muted)', margin: 0 }}>
+          はじめての暗号資産でも、一緒に確認します。
           <br />
           <a href={CONTACT_MAILTO} style={{ color: 'var(--color-gold-bright)', textDecoration: 'underline' }}>{CONTACT}</a>
         </p>

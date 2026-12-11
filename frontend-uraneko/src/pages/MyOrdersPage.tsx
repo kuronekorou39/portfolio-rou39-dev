@@ -36,7 +36,7 @@ function StatusBadge({ status }: { status: OrderSummary['status'] }) {
     <span
       style={{
         fontFamily: 'var(--font-mono)',
-        fontSize: 9,
+        fontSize: 10,
         letterSpacing: 3,
         padding: '3px 9px',
         whiteSpace: 'nowrap',
@@ -126,7 +126,7 @@ export default function MyOrdersPage() {
           style={{
             fontFamily: 'var(--font-serif-jp)',
             fontSize: 16,
-            fontWeight: 300,
+            fontWeight: 400,
             letterSpacing: 2,
             color: 'var(--muted)',
             marginBottom: 32,
@@ -332,7 +332,7 @@ export default function MyOrdersPage() {
                   style={{
                     fontFamily: 'var(--font-serif-jp)',
                     fontSize: 15,
-                    fontWeight: 300,
+                    fontWeight: 400,
                     letterSpacing: 2,
                     color: 'var(--color-fg)',
                   }}
@@ -376,7 +376,7 @@ export default function MyOrdersPage() {
                       border: '1px solid rgba(230,102,102,0.4)',
                       color: '#e66',
                       fontFamily: 'var(--font-mono)',
-                      fontSize: 9,
+                      fontSize: 10,
                       letterSpacing: 2,
                       padding: '4px 10px',
                       cursor: cancellingId === o.order_id ? 'default' : 'pointer',
@@ -412,7 +412,7 @@ export default function MyOrdersPage() {
             lineHeight: 1.8,
             letterSpacing: 1,
             color: 'var(--color-gold)',
-            fontWeight: 300,
+            fontWeight: 400,
           }}
         >
           ※「確認中(受渡可)」は入金を検知しダウンロード可能な状態です。ブロックチェーン上の最終確認が完了すると「受渡済」になり、控えのメールをお送りします。
@@ -428,7 +428,7 @@ export default function MyOrdersPage() {
             lineHeight: 1.8,
             letterSpacing: 1,
             color: 'var(--dim)',
-            fontWeight: 300,
+            fontWeight: 400,
           }}
         >
           ※「支払い待ち」の注文は、入金が確認できないまま一定時間が過ぎると自動的にキャンセルされます(在庫は開放されます)。「支払額不足」は個別にご連絡します。
@@ -464,7 +464,7 @@ export default function MyOrdersPage() {
               style={{
                 fontFamily: 'var(--font-serif-jp)',
                 fontSize: 13,
-                fontWeight: 300,
+                fontWeight: 400,
                 lineHeight: 1.9,
                 letterSpacing: 1,
                 color: 'var(--color-fg)',
@@ -477,7 +477,7 @@ export default function MyOrdersPage() {
               style={{
                 fontFamily: 'var(--font-serif-jp)',
                 fontSize: 11,
-                fontWeight: 300,
+                fontWeight: 400,
                 lineHeight: 1.9,
                 letterSpacing: 1,
                 color: 'var(--muted)',

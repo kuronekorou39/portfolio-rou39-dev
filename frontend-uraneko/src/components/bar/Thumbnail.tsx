@@ -33,11 +33,17 @@ export default function Thumbnail({
 }: Props) {
   // 画像取得に失敗(署名URL期限切れ・S3エラー等)したらテキスト placeholder に戻す。
   const [imgError, setImgError] = useState(false);
-  useEffect(() => setImgError(false), [image]); // URL 差し替え時はエラー状態をリセット
+  const [loaded, setLoaded] = useState(false);
+  // URL 差し替え時はエラー・読み込み状態をリセット
+  useEffect(() => {
+    setImgError(false);
+    setLoaded(false);
+  }, [image]);
   const showImage = Boolean(image) && !imgError;
 
   return (
     <div
+      className="thumb"
       style={{
         position: 'relative',
         aspectRatio: ratio,
@@ -55,7 +61,11 @@ export default function Thumbnail({
           alt={title ?? ''}
           loading="lazy"
           onError={() => setImgError(true)}
+          // 読み込めた時点で、暗く粗い像から浮かび上がらせる
+          className={loaded ? 'thumb-develop' : undefined}
+          onLoad={() => setLoaded(true)}
           style={{
+            opacity: loaded ? 1 : 0,
             position: 'absolute',
             inset: 0,
             width: '100%',
@@ -90,6 +100,8 @@ export default function Thumbnail({
           pointerEvents: 'none',
         }}
       />
+      {/* カーソルを載せたときに一度だけ抜ける走査線 */}
+      <div className="thumb-scan" aria-hidden />
       {/* 四隅の真鍮コーナー */}
       <span
         className="brass-corner"
@@ -149,7 +161,7 @@ export default function Thumbnail({
             position: 'absolute',
             top: 16,
             right: 22,
-            fontSize: 9,
+            fontSize: 10,
             letterSpacing: 3,
             padding: '3px 9px',
             color: 'var(--color-gold-bright)',
@@ -229,7 +241,7 @@ export default function Thumbnail({
               <div
                 style={{
                   fontFamily: 'var(--font-mono)',
-                  fontSize: 9,
+                  fontSize: 10,
                   letterSpacing: 3,
                   color: 'var(--dim)',
                 }}

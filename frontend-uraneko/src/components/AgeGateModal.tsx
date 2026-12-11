@@ -102,7 +102,7 @@ export default function AgeGateModal() {
               letterSpacing: 6,
               color: 'var(--color-gold-bright)',
               marginTop: 14,
-              fontWeight: 300,
+              fontWeight: 400,
             }}
           >
             private archive
@@ -124,7 +124,7 @@ export default function AgeGateModal() {
               fontSize: 14,
               lineHeight: 2,
               color: 'var(--muted)',
-              fontWeight: 300,
+              fontWeight: 400,
               marginBottom: 8,
             }}
           >

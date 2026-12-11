@@ -88,7 +88,7 @@ const noteStyle: CSSProperties = {
   lineHeight: 1.9,
   letterSpacing: 1.5,
   color: 'var(--muted)',
-  fontWeight: 300,
+  fontWeight: 400,
 };
 
 // ステッパー(01 アカウント / 02 支払い / 03 受け渡し)
@@ -328,7 +328,7 @@ export default function CheckoutPage() {
               fontSize: 14,
               letterSpacing: 2,
               color: 'var(--muted)',
-              fontWeight: 300,
+              fontWeight: 400,
             }}
           >
             {product.title} — ¥ {product.price_jpy.toLocaleString()}
@@ -341,7 +341,7 @@ export default function CheckoutPage() {
                 style={{
                   fontFamily: 'var(--font-serif-jp)',
                   fontSize: 16,
-                  fontWeight: 300,
+                  fontWeight: 400,
                   letterSpacing: 3,
                   color: 'var(--color-fg)',
                   marginBottom: 10,
@@ -504,7 +504,7 @@ export default function CheckoutPage() {
                 style={{
                   fontFamily: 'var(--font-serif-jp)',
                   fontSize: 14,
-                  fontWeight: 300,
+                  fontWeight: 400,
                   letterSpacing: 2,
                   lineHeight: 2,
                   color: 'var(--color-fg)',
@@ -589,7 +589,7 @@ export default function CheckoutPage() {
                         <span
                           style={{
                             fontFamily: 'var(--font-mono)',
-                            fontSize: 9,
+                            fontSize: 10,
                             letterSpacing: 1,
                             color: 'var(--dim)',
                           }}
@@ -601,7 +601,7 @@ export default function CheckoutPage() {
                         <span
                           style={{
                             fontFamily: 'var(--font-mono)',
-                            fontSize: 9,
+                            fontSize: 10,
                             letterSpacing: 3,
                             padding: '3px 9px',
                             color: 'var(--dim)',
@@ -662,7 +662,7 @@ export default function CheckoutPage() {
                     style={{
                       fontFamily: 'var(--font-serif-jp)',
                       fontSize: 14,
-                      fontWeight: 300,
+                      fontWeight: 400,
                       letterSpacing: 1.5,
                       lineHeight: 1.9,
                       color: 'var(--color-fg)',
@@ -680,7 +680,7 @@ export default function CheckoutPage() {
           <p
             style={{
               fontFamily: 'var(--font-mono)',
-              fontSize: 9,
+              fontSize: 10,
               letterSpacing: 2,
               color: 'var(--dim)',
               lineHeight: 1.8,
@@ -710,7 +710,7 @@ export default function CheckoutPage() {
                 style={{
                   fontFamily: 'var(--font-serif-jp)',
                   fontSize: 16,
-                  fontWeight: 300,
+                  fontWeight: 400,
                   letterSpacing: 2,
                   color: 'var(--color-fg)',
                   lineHeight: 1.4,

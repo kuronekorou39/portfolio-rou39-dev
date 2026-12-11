@@ -210,7 +210,7 @@ export default function OrderCompletePage() {
               letterSpacing: 3,
               color: 'var(--muted)',
               marginTop: 14,
-              fontWeight: 300,
+              fontWeight: 400,
             }}
           >
             {subline}
@@ -253,7 +253,7 @@ export default function OrderCompletePage() {
                     color: 'var(--color-gold)',
                     marginTop: 18,
                     lineHeight: 1.9,
-                    fontWeight: 300,
+                    fontWeight: 400,
                   }}
                 >
                   入金を確認しました。いますぐダウンロードいただけます。
@@ -276,7 +276,7 @@ export default function OrderCompletePage() {
                     color: 'var(--color-accent)',
                     marginBottom: 18,
                     lineHeight: 1.9,
-                    fontWeight: 300,
+                    fontWeight: 400,
                   }}
                 >
                   お支払い額が不足しています。同じアドレスに不足分を送金いただくか、
@@ -288,7 +288,7 @@ export default function OrderCompletePage() {
                 style={{
                   fontFamily: 'var(--font-serif-jp)',
                   fontSize: 15,
-                  fontWeight: 300,
+                  fontWeight: 400,
                   letterSpacing: 1,
                   color: 'var(--color-fg)',
                   marginBottom: 4,
@@ -328,7 +328,7 @@ export default function OrderCompletePage() {
               <label
                 style={{
                   fontFamily: 'var(--font-mono)',
-                  fontSize: 9,
+                  fontSize: 10,
                   letterSpacing: 3,
                   color: 'var(--color-gold)',
                 }}
@@ -401,7 +401,7 @@ export default function OrderCompletePage() {
                   color: 'var(--dim)',
                   marginTop: 12,
                   lineHeight: 1.9,
-                  fontWeight: 300,
+                  fontWeight: 400,
                 }}
               >
                 ※ 上記アドレスに正確な数量を、必ず {(pay.network ?? pay.currency).toUpperCase()}{' '}
@@ -445,7 +445,7 @@ export default function OrderCompletePage() {
                 color: 'var(--color-accent)',
                 marginTop: 14,
                 lineHeight: 1.9,
-                fontWeight: 300,
+                fontWeight: 400,
               }}
             >
               お支払いいただいた額が不足しています。恐れ入りますが、こちらで確認のうえ個別にご連絡いたします。
@@ -463,7 +463,7 @@ export default function OrderCompletePage() {
                 color: 'var(--color-gold)',
                 marginTop: 14,
                 lineHeight: 2,
-                fontWeight: 300,
+                fontWeight: 400,
               }}
             >
               受付の確保時間を過ぎましたが、<b style={{ color: 'var(--color-fg)' }}>まだ間に合います</b>。
@@ -509,7 +509,7 @@ export default function OrderCompletePage() {
                 style={{
                   fontFamily: 'var(--font-serif-jp)',
                   fontSize: 14,
-                  fontWeight: 300,
+                  fontWeight: 400,
                   letterSpacing: 1,
                   color: 'var(--color-gold-bright)',
                   marginBottom: 8,
@@ -524,7 +524,7 @@ export default function OrderCompletePage() {
                   lineHeight: 2,
                   letterSpacing: 1,
                   color: 'var(--muted)',
-                  fontWeight: 300,
+                  fontWeight: 400,
                   margin: 0,
                 }}
               >
@@ -602,7 +602,7 @@ export default function OrderCompletePage() {
                 padding: '5px 10px',
                 border: `1px solid ${deliverable ? 'var(--color-gold-bright)' : 'rgba(168,166,158,0.35)'}`,
                 fontFamily: 'var(--font-mono)',
-                fontSize: 9,
+                fontSize: 10,
                 letterSpacing: 3,
                 color: deliverable ? 'var(--color-gold-bright)' : 'var(--dim)',
               }}
@@ -678,7 +678,7 @@ export default function OrderCompletePage() {
                 style={{
                   marginTop: 10,
                   fontFamily: 'var(--font-mono)',
-                  fontSize: 9,
+                  fontSize: 10,
                   letterSpacing: 2,
                   color: 'var(--dim)',
                   textAlign: 'right',

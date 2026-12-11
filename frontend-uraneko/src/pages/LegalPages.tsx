@@ -31,7 +31,7 @@ function LegalShell({ label, title, children }: { label: string; title: string; 
           fontSize: 14,
           lineHeight: 2,
           color: 'var(--muted)',
-          fontWeight: 300,
+          fontWeight: 400,
         }}
       >
         {children}

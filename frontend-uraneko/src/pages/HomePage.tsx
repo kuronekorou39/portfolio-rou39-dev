@@ -7,6 +7,7 @@ import Thumbnail from '../components/bar/Thumbnail';
 import Ornament from '../components/bar/Ornament';
 import SectionLabel from '../components/bar/SectionLabel';
 import Loading from '../components/bar/Loading';
+import DecodeText from '../components/bar/DecodeText';
 
 // ヒーロー見出しのネタ文(アクセスごとに重み付きランダムで1つ選ぶ)。hi がハイライト語。
 // weight = 出やすさ。合計を 100 にしてあるので weight がそのまま % になる。
@@ -77,12 +78,8 @@ export default function HomePage() {
               minHeight: '1.2em', // 切替で高さがブレないように
             }}
           >
-            {/* 読み込み時にフェードインで立ち上げる */}
-            <span className="anim-soft" style={{ display: 'inline-block' }}>
-              {phrase.pre}
-              <span style={{ color: 'var(--color-gold-bright)' }}>{phrase.hi}</span>
-              {phrase.post}
-            </span>
+            {/* 乱字から1文字ずつ解読され、強調語は最後に赤く滲む */}
+            <DecodeText pre={phrase.pre} hi={phrase.hi} post={phrase.post} hiColor="var(--color-gold-bright)" />
           </h1>
           <div
             style={{
@@ -91,7 +88,7 @@ export default function HomePage() {
               letterSpacing: 4,
               color: 'var(--muted)',
               marginTop: 18,
-              fontWeight: 300,
+              fontWeight: 400,
             }}
           >
             unlisted private works.
@@ -103,7 +100,7 @@ export default function HomePage() {
               fontSize: 14,
               lineHeight: 2,
               color: 'var(--muted)',
-              fontWeight: 300,
+              fontWeight: 400,
               maxWidth: 440,
             }}
           >

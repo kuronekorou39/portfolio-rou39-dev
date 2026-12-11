@@ -23,8 +23,8 @@
 :root {
   color-scheme: dark;
 
-  --muted: rgba(216, 214, 207, 0.6);
-  --dim: rgba(216, 214, 207, 0.36);
+  --muted: rgba(216, 214, 207, 0.74);
+  --dim: rgba(216, 214, 207, 0.52);
   --faint: rgba(216, 214, 207, 0.12);
 
   --brass-line: linear-gradient(
@@ -398,6 +398,108 @@ body {
   animation-delay: 0.32s;
 }
 
+/* ============================================================
+   空気感 — 「見てはいけない記録を覗いている」層。
+   どれも飾りの層だけで、本文の文字には触れない。
+   ============================================================ */
+
+/* フィルムの粒子。SVG のノイズを敷き、位置をコマ送りでずらして「動く粒子」にする。
+   ヘッダー(10)より上・モーダル(50〜)より下。クリックは素通しする。 */
+.film-grain {
+  position: fixed;
+  inset: -50%;
+  z-index: 40;
+  pointer-events: none;
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 -0.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grainShift 0.9s steps(6) infinite;
+}
+@keyframes grainShift {
+  0% { transform: translate(0, 0); }
+  17% { transform: translate(-6%, 4%); }
+  33% { transform: translate(4%, -8%); }
+  50% { transform: translate(-9%, -3%); }
+  67% { transform: translate(7%, 6%); }
+  83% { transform: translate(-3%, 9%); }
+  100% { transform: translate(0, 0); }
+}
+
+/* 四隅の暗がり。ときどき電灯が揺らぐように、わずかに明滅する。 */
+.vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 40%, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
+  animation: lampFlicker 9s linear infinite;
+}
+@keyframes lampFlicker {
+  0%, 61%, 64%, 66%, 100% { opacity: 1; }
+  62% { opacity: 0.55; }
+  65% { opacity: 0.8; }
+}
+
+/* 見出しの解読。確定した文字は一瞬だけ赤く滲んでから落ち着く。 */
+.decode-glyph {
+  color: var(--dim);
+}
+.decode-hi-done {
+  animation: bleed 1.6s ease-out both;
+}
+@keyframes bleed {
+  0% { text-shadow: 0 0 0 rgba(168, 67, 63, 0); color: var(--color-accent); }
+  30% { text-shadow: 0 0 18px rgba(168, 67, 63, 0.9); color: #d05a55; }
+  100% { text-shadow: 0 0 14px rgba(168, 67, 63, 0.35); }
+}
+
+/* サムネイルの現像。暗く粗い像から、暗室の印画紙のように浮かび上がる。 */
+.thumb-develop {
+  animation: develop 1.6s cubic-bezier(0.3, 0.1, 0.3, 1) both;
+}
+@keyframes develop {
+  0% { filter: brightness(0.05) contrast(2) grayscale(1) blur(6px); }
+  45% { filter: brightness(0.45) contrast(1.5) grayscale(0.8) blur(2px); }
+  100% { filter: none; }
+}
+
+/* サムネイルにカーソルを載せたとき:走査線が一度だけ下へ抜け、像がわずかに揺れる。 */
+.thumb-scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -30%;
+  height: 30%;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(180deg, transparent, rgba(216, 214, 207, 0.08) 45%, rgba(168, 67, 63, 0.18) 50%, rgba(216, 214, 207, 0.08) 55%, transparent);
+}
+.thumb:hover .thumb-scan {
+  animation: scanDown 0.7s ease-in both;
+}
+.thumb:hover img {
+  animation: jitter 0.35s steps(3) 1;
+}
+@keyframes scanDown {
+  0% { top: -30%; opacity: 1; }
+  100% { top: 100%; opacity: 1; }
+}
+@keyframes jitter {
+  0% { transform: translate(0, 0); }
+  33% { transform: translate(-2px, 1px); }
+  66% { transform: translate(2px, -1px); }
+  100% { transform: translate(0, 0); }
+}
+
+/* 送金ガイドの番号ふせん:未選択のものは外周がゆっくり広がる */
+.pin-ping::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid #d6b76e;
+  animation: ringOut 2.4s ease-out infinite;
+}
+
 /* モーション過敏の利用者には動きを無効化 */
 @media (prefers-reduced-motion: reduce) {
   .anim-reveal,
@@ -407,7 +509,14 @@ body {
   .wait-dot,
   .wait-dot::after,
   .scan-track::before,
-  .load-dots i {
+  .load-dots i,
+  .film-grain,
+  .vignette,
+  .decode-hi-done,
+  .thumb-develop,
+  .thumb:hover .thumb-scan,
+  .thumb:hover img,
+  .pin-ping::after {
     animation: none !important;
   }
   .anim-reveal,

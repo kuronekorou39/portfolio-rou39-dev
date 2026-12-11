@@ -75,7 +75,7 @@ export default function ProductPage() {
               fontSize: 14,
               lineHeight: 2,
               color: 'var(--muted)',
-              fontWeight: 300,
+              fontWeight: 400,
               whiteSpace: 'pre-wrap',
               margin: 0,
             }}
@@ -128,25 +128,25 @@ export default function ProductPage() {
             }}
           >
             <div>
-              <div style={{ color: 'var(--dim)', fontSize: 9, letterSpacing: 3, marginBottom: 4 }}>
+              <div style={{ color: 'var(--dim)', fontSize: 10, letterSpacing: 3, marginBottom: 4 }}>
                 DURATION
               </div>
               <div>{Math.floor(product.duration_sec / 60)} min</div>
             </div>
             <div>
-              <div style={{ color: 'var(--dim)', fontSize: 9, letterSpacing: 3, marginBottom: 4 }}>
+              <div style={{ color: 'var(--dim)', fontSize: 10, letterSpacing: 3, marginBottom: 4 }}>
                 FORMAT
               </div>
               <div>MP4 · HD</div>
             </div>
             <div>
-              <div style={{ color: 'var(--dim)', fontSize: 9, letterSpacing: 3, marginBottom: 4 }}>
+              <div style={{ color: 'var(--dim)', fontSize: 10, letterSpacing: 3, marginBottom: 4 }}>
                 LICENSE
               </div>
               <div>PERSONAL</div>
             </div>
             <div>
-              <div style={{ color: 'var(--dim)', fontSize: 9, letterSpacing: 3, marginBottom: 4 }}>
+              <div style={{ color: 'var(--dim)', fontSize: 10, letterSpacing: 3, marginBottom: 4 }}>
                 WATERMARK
               </div>
               <div>EMBEDDED</div>
@@ -206,7 +206,7 @@ export default function ProductPage() {
           <p
             style={{
               fontFamily: 'var(--font-mono)',
-              fontSize: 9,
+              fontSize: 10,
               letterSpacing: 2,
               color: 'var(--dim)',
               marginTop: 18,
