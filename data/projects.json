@@ -121,13 +121,13 @@
     "downloads": [
       {
         "label": "Android (.apk)",
-        "url": "https://github.com/kuronekorou39/u2b-loop-app/releases/download/v1.158.6/u2b-loop-v1.158.6.apk",
+        "url": "https://github.com/kuronekorou39/u2b-loop-app/releases/download/v1.160.0/u2b-loop-v1.160.0.apk",
         "os": "android"
       }
     ],
     "status": "active",
     "publishedAt": "2025-01-15",
-    "updatedAt": "2026-12-06",
+    "updatedAt": "2026-12-14",
     "size": "medium",
     "published": true,
     "priority": 4
@@ -669,13 +669,13 @@
     "downloads": [
       {
         "label": "Android (.apk)",
-        "url": "https://github.com/kuronekorou39/mobile-bex/releases/download/v0.3.3/BEX-0.3.3.apk",
+        "url": "https://github.com/kuronekorou39/mobile-bex/releases/download/v0.3.4/BEX-0.3.4.apk",
         "os": "android"
       }
     ],
     "status": "active",
     "publishedAt": "2026-02-18",
-    "updatedAt": "2026-10-13",
+    "updatedAt": "2026-12-07",
     "size": "large",
     "published": true,
     "cover": "/projects/mobile-bex/snap-hero.png",
@@ -740,13 +740,13 @@
     "downloads": [
       {
         "label": "Android (.apk)",
-        "url": "https://github.com/kuronekorou39/vloom/releases/download/v0.5.7/app-release.apk",
+        "url": "https://github.com/kuronekorou39/vloom/releases/download/v0.6.0/app-release.apk",
         "os": "android"
       }
     ],
     "status": "active",
     "publishedAt": "2026-05-28",
-    "updatedAt": "2026-10-26",
+    "updatedAt": "2026-11-27",
     "size": "large",
     "published": true,
     "priority": 6
@@ -991,5 +991,84 @@
     "size": "small",
     "published": true,
     "priority": 17
+  },
+  {
+    "id": "bento-home",
+    "title": "Bento Home",
+    "subtitle": "広告のない、自分で中身を把握できるホームアプリ",
+    "description": "## 作った経緯\n\n広告がなく、中で何をしているかを自分で把握できるホームアプリが欲しかった。スマホのホーム画面を置き換えて、弁当箱に具材を詰めるように、アイコンやウィジェットを好きな位置に並べられる。\n\n## 主な機能\n\n- **自由に並べる** — アイコンは半マス単位で置ける。空白や中央寄せもでき、重なる項目は自動でよける\n- **ウィジェットとフォルダー** — 他のアプリのウィジェットも置ける。ページは何枚でも作れて、ループもできる\n- **使っていないアプリが分かる** — しばらく開いていないアプリは色が薄くなる（オフにもできる）\n- **通知バッジ** — 通知の数をアイコンの右上に出す（なし・点・数値）\n- **見た目** — アイコンの大きさ・形・名前の表示と、テーマの色を選べる\n- **システムモニター** — CPU・メモリ・温度・電池・通信量、アプリごとの使い方、ウィジェットの負荷を見られる\n\n## プライバシー\n\nインターネットの権限を持たず、どこにもデータを送らない。アプリを開いた回数と日時は端末の中だけに記録し、設定から消せる。通知は件数を数えるだけで、タイトルや本文は保存しない。",
+    "howToUse": "## インストール\n\n1. このページの Download ボタンから APK をスマホにダウンロードして開く。対応 OS は Android 13 以降\n2. 「提供元不明のアプリ」の許可を求められたら許可する。ストアを通していないので、Play プロテクトなどが警告を出すことがある\n3. Bento Home を開き、画面の上の「Bento Home を既定のホームにする」を押す\n\n## 使い方\n\n1. アイコンやウィジェットを長押しして、好きな位置へ運ぶ\n2. 背景を長押しすると、ウィジェットの追加・ページの整理・設定・システムモニターのメニューが出る\n3. 上にスワイプするとアプリ一覧、下にスワイプすると通知が開く\n\n元のホームに戻すときは、設定の「ホームアプリ」から選び直す。",
+    "category": "mobile",
+    "tags": [
+      "Kotlin",
+      "Jetpack Compose",
+      "Android"
+    ],
+    "platform": [
+      "Android"
+    ],
+    "icon": "/projects/bento-home/icon.png",
+    "screenshots": [
+      "/projects/bento-home/settings-home.png",
+      "/projects/bento-home/monitor-overview.png",
+      "/projects/bento-home/monitor-apps.png",
+      "/projects/bento-home/settings-icons.png"
+    ],
+    "links": {
+      "github": "https://github.com/kuronekorou39/bento-home"
+    },
+    "downloads": [
+      {
+        "label": "Android (.apk)",
+        "url": "https://github.com/kuronekorou39/bento-home/releases/download/v0.1.0/bento-home-0.1.0.apk",
+        "os": "android"
+      }
+    ],
+    "status": "active",
+    "publishedAt": "2026-11-04",
+    "updatedAt": "2026-11-04",
+    "size": "medium",
+    "published": true,
+    "priority": 18
+  },
+  {
+    "id": "pocket-shell",
+    "title": "Pocket Shell",
+    "subtitle": "パソコンなしで、スマホから自分自身に adb のコマンドを送る",
+    "description": "## 作った経緯\n\n権限の付与など、Android には adb のコマンドでしか変えられない設定がある。そのためにパソコンとケーブルを用意しなくて済むように、「ワイヤレスデバッグ」を使ってスマホの中から自分自身にコマンドを送るアプリを作った。\n\n## 主な機能\n\n- **レシピ** — よく使うコマンドを登録して、ボタン 1 つで実行する\n- **デバッグのスイッチ** — USB デバッグとワイヤレスデバッグを、アプリの画面でオンオフする\n- **記録** — 実行した結果を一覧で見て、コピーできる\n- **関連アプリのボタン** — Bento Home が入っていれば、計測用プロセスを起動する専用のボタンが出る\n- **色** — 画面の配色を選べる\n\n## プライバシー\n\nつなぐのはスマホの中の adb だけで、外部には通信しない。実行したコマンドと結果は、アプリを閉じると消える。\n\n## 注意\n\nコマンドは adb と同じ強い権限で動く。**意味の分からないコマンドは実行しないでほしい。**",
+    "howToUse": "## インストール\n\nこのページの Download ボタンから APK をスマホにダウンロードして開く。対応 OS は Android 14 以降で、Wi-Fi への接続が必要。ストアを通していないので、Play プロテクトなどが警告を出すことがある。\n\n## 使い方\n\n1. Android の設定で「ビルド番号」を 7 回押して開発者向けオプションを出し、「ワイヤレス デバッグ」をオンにする\n2. Pocket Shell の「ペアリング」を押し、設定に出る 6 桁のコードを通知から入れる（最初の 1 回だけ）\n3. レシピの「実行」を押すと、「記録」のタブに結果が出る\n\n画像付きの手順は GitHub の「使い方」にある。",
+    "category": "mobile",
+    "tags": [
+      "Kotlin",
+      "Jetpack Compose",
+      "Android",
+      "adb"
+    ],
+    "platform": [
+      "Android"
+    ],
+    "icon": "/projects/pocket-shell/icon.png",
+    "screenshots": [
+      "/projects/pocket-shell/run.png",
+      "/projects/pocket-shell/log.png",
+      "/projects/pocket-shell/edit.png",
+      "/projects/pocket-shell/color.png"
+    ],
+    "links": {
+      "github": "https://github.com/kuronekorou39/pocket-shell"
+    },
+    "downloads": [
+      {
+        "label": "Android (.apk)",
+        "url": "https://github.com/kuronekorou39/pocket-shell/releases/download/v0.2.1/pocket-shell-0.2.1.apk",
+        "os": "android"
+      }
+    ],
+    "status": "active",
+    "publishedAt": "2026-11-04",
+    "updatedAt": "2026-11-04",
+    "size": "small",
+    "published": true,
+    "priority": 19
   }
 ]
