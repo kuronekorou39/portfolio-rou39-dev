@@ -1,5 +1,5 @@
 {
-  "version": "1.0.4",
-  "release_notes": "撮影ボタンを大きくした\n写真の取り込みボタンのアイコンを替えた\n設定画面をお弁当らしい色にした",
-  "apk_url": "https://rou39.com/kokomeshi/kokomeshi-v1.0.4.apk"
+  "version": "1.0.5",
+  "release_notes": "設定の升の中身を真ん中にそろえた\n地図を引くと近いピンがまとまるようにした\n種別を決めていない記録のピンを「？」から食事の印にした",
+  "apk_url": "https://rou39.com/kokomeshi/kokomeshi-v1.0.5.apk"
 }
