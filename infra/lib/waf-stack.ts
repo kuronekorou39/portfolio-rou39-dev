@@ -3,8 +3,6 @@ import * as wafv2 from 'aws-cdk-lib/aws-wafv2';
 import type { Construct } from 'constructs';
 
 export interface WafStackProps extends cdk.StackProps {
-  /** 本家 (rou39.com) */
-  domainName: string;
   /** uraneko.rou39.com */
   uranekoDomain: string;
   /** notes.rou39.com */
@@ -42,6 +40,18 @@ export class WafStack extends cdk.Stack {
         positionalConstraint: 'STARTS_WITH',
         searchString,
         textTransformations: noneTransform,
+      },
+    });
+
+    const decodedPath = (
+      positionalConstraint: 'STARTS_WITH' | 'ENDS_WITH',
+      searchString: string,
+    ): wafv2.CfnWebACL.StatementProperty => ({
+      byteMatchStatement: {
+        fieldToMatch: { uriPath: {} },
+        positionalConstraint,
+        searchString,
+        textTransformations: [{ priority: 0, type: 'URL_DECODE' }],
       },
     });
 
@@ -126,29 +136,37 @@ export class WafStack extends cdk.Stack {
           visibilityConfig: visibility('NotesApiRateLimit'),
         },
         {
-          // relations の巨大データ (最大 692MB/ファイル) だけを狙った転送費の暴発防止。
-          // 取得は fetch() 1回のストリーミングで、プランを切り替えるたびに 1 リクエスト。
-          // 4プラン全部試してもリロード込みで数リクエストなので 20 で十分余裕がある。
+          // 大きいファイルだけを狙った転送費の暴発防止。対象は合算で数える:
+          //   - relations の巨大データ (最大 692MB/ファイル)
+          //   - 配布している APK (約 100〜160MB)
+          //   - 3D モデルのページのモデルと音 (/models/ の .bin、1〜3MB)
+          // どれも 1 回の操作で 1 リクエスト。relations の 4 プランを全部試し、APK を 2 つ落とし、
+          // モデルを音つきで見ても 8 回なので 20 で足りる。
+          // 種類ごとに分けるとルール 1 つにつき $1/月 増え、落とせる総量も増えるので 1 つにまとめる。
+          //
+          // ホストは絞らない。www や CloudFront のドメイン (*.cloudfront.net) からも同じファイルが
+          // 取れるので、rou39.com だけを見ると素通りされる。他の 2 サイトに該当するパスは無い。
+          // パスは復号してから比べる (.ap%6B のような書き方で素通りされないように)。
           //
           // 以前は rou39.com 全体に 100/5min をかけていたが、Vite の分割チャンクだけで
           // 1ページ数十リクエストに達するため正当な閲覧者を弾く恐れがあった。
-          // 本来の目的(データ転送費)に効く data/ 配下へ絞り、
           // ページ全体は下の GeneralRateLimit (1000) に任せる。
-          name: 'RelationsDataRateLimit',
+          name: 'LargeFileRateLimit',
           priority: 3,
           statement: {
             rateBasedStatement: {
               limit: 20,
               aggregateKeyType: 'IP',
               evaluationWindowSec: 300,
-              scopeDownStatement: and(
-                hostIs(props.domainName),
-                pathStartsWith('/relations-app/data/'),
+              scopeDownStatement: or(
+                decodedPath('STARTS_WITH', '/relations-app/data/'),
+                decodedPath('ENDS_WITH', '.apk'),
+                and(decodedPath('STARTS_WITH', '/models/'), decodedPath('ENDS_WITH', '.bin')),
               ),
             },
           },
           action: { block: {} },
-          visibilityConfig: visibility('RelationsDataRateLimit'),
+          visibilityConfig: visibility('LargeFileRateLimit'),
         },
         {
           // 全ホスト共通: 1 IP あたり 5 分で 1000 リクエスト超をブロック

@@ -134,7 +134,6 @@ const frontendHostedZone = route53.HostedZone.fromHostedZoneAttributes(
 const rou39Waf = new WafStack(app, 'Rou39Waf', {
   env: { account: env.account, region: 'us-east-1' },
   crossRegionReferences: true,
-  domainName: DOMAIN_NAME,
   uranekoDomain: URANEKO_SUBDOMAIN,
   notesDomain: NOTES_SUBDOMAIN,
 });
