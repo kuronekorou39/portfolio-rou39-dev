@@ -34,7 +34,8 @@ const jstDate = (ms) => new Date(ms + JST_OFFSET_MS).toISOString().slice(0, 10);
 const sinceArg = process.argv[process.argv.indexOf('--since') + 1];
 const sinceMs = process.argv.includes('--since')
   ? Date.parse(`${sinceArg}T00:00:00+09:00`)
-  : Date.now() - WINDOW_DAYS * DAY_MS;
+  : // 日本時間の 0 時から集める。途中の時刻からだと、端の日の件数が欠けたまま上書きされる
+    Date.parse(`${jstDate(Date.now() - WINDOW_DAYS * DAY_MS)}T00:00:00+09:00`);
 if (Number.isNaN(sinceMs)) throw new Error('--since は YYYY-MM-DD で書く');
 const windowStart = jstDate(sinceMs);
 
