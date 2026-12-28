@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>アカツメ</title>
+<meta name="description" content="歩いて、跳んで、転んで、目を回す3Dアニメーション。カメラを自由に動かして見られます。"><meta name="theme-color" content="#e6e1d8"><link rel="canonical" href="https://rou39.com/models/akatsume/v1/"><link rel="icon" href="/favicon.svg">
+<meta property="og:type" content="website"><meta property="og:title" content="アカツメ"><meta property="og:description" content="歩いて、跳んで、転んで、目を回す3Dアニメーション。カメラを自由に動かして見られます。"><meta property="og:url" content="https://rou39.com/models/akatsume/v1/"><meta property="og:image" content="https://rou39.com/models/akatsume/v1/card.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<style>
+:root{--ink:#2c2627;--line:#c9c1b5;--paper:#fbf9f5;--red:#a81f25;--back:#e6e1d8}*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--back);color:var(--ink);font:14px/1.5 "Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif}
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+#stage{position:relative;flex:1;min-height:0}canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline-offset:-3px}canvas:active{cursor:grabbing}
+#hint,#back{position:absolute;bottom:14px;border-radius:999px;background:rgba(251,249,245,.92);font-size:13px}#hint{left:50%;transform:translateX(-50%);margin:0;padding:6px 16px;color:var(--ink);white-space:nowrap;pointer-events:none;transition:opacity .5s,visibility .5s}#hint[data-off]{opacity:0;visibility:hidden}#hint span+span{margin-left:14px}
+#back{right:max(14px,env(safe-area-inset-right));padding:4px 16px}.touch{display:none}@media (pointer:coarse){.touch{display:inline}.mouse{display:none}}
+#panel{background:var(--paper);border-top:3px solid var(--red);padding:10px max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));display:grid;gap:8px 16px;align-items:center}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+button{font:inherit;color:inherit;background:#fff;border:1px solid var(--line);border-radius:6px;min-height:36px;padding:4px 12px;cursor:pointer;white-space:nowrap;flex:none}[hidden]{display:none}button:hover{border-color:var(--ink)}button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+#play{width:44px;padding:0;display:grid;place-items:center}#play svg{width:16px;height:16px;fill:currentColor}#play[data-on=true] .go,#play[data-on=false] .stop{display:none}
+#time{display:flex;gap:12px;align-items:center}#sound{min-width:104px}#seek{flex:1;min-width:0;margin:0;height:28px;accent-color:var(--red)}
+#wait{position:absolute;inset:0;display:grid;place-content:center;gap:8px;text-align:center;padding:24px;pointer-events:none}#wait progress{width:200px;accent-color:var(--red)}[data-state=ready] #wait,[data-state=failed] #wait progress,[data-state=failed] #wait .busy,#wait .bad{display:none}[data-state=failed] #wait .bad{display:block}
+#app:not([data-state=ready]) #panel{visibility:hidden}
+@media (min-width:900px){#panel{grid-template-columns:auto minmax(0,1fr)}}
+@media (max-height:480px){#panel{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);padding-top:6px}.row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:3px;margin:-3px}button{min-height:32px}}
+</style></head><body><div id="app" data-state="wait" data-model="model.bin?v=c9c09f73ba" data-size="3279503" data-sound="sound.bin?v=d815141b60">
+<div id="stage"><canvas tabindex="0" aria-label="3Dのキャラクター。ドラッグで回し、ホイールやピンチで寄り、右ドラッグや2本指でずらせます"></canvas>
+<p id="hint"><span class="mouse">ドラッグで回す</span><span class="mouse">ホイールで寄る</span><span class="mouse">右ドラッグでずらす</span><span class="touch">1本指で回す</span><span class="touch">2本指で寄る・ずらす</span></p><button id="back" type="button" hidden>カメラを戻す</button>
+<div id="wait" role="status"><span class="busy">読み込んでいます</span><progress id="bar" max="1" value="0" aria-label="読み込みの進み具合"></progress><span class="bad">3Dを表示できませんでした。ページを開き直すか、別のブラウザで試してください。</span></div></div>
+<div id="panel"><div id="scene" class="row" role="group" aria-label="場面"></div>
+<div id="time"><button id="play" type="button" data-on="true" aria-label="止める"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="stop" d="M3 2h4v12H3zM9 2h4v12H9z"/><path class="go" d="M4 2l10 6-10 6z"/></svg></button><input id="seek" type="range" min="0" step="0.01" aria-label="再生位置"><button id="sound" type="button" aria-pressed="false">音を出す</button></div></div></div>
+<script src="app.js?v=1cfdcc4cf9"></script></body></html>

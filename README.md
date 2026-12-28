@@ -15,6 +15,7 @@
 
 ```
 frontend/          本家 rou39.com の React SPA
+  public/models/   3D モデルの静的ページ(/models/<モデル>/ が最新、その下の v1/ v2/ … が版ごと。別リポジトリで作って置く)
 frontend-uraneko/  uraneko.rou39.com(動画販売サブドメイン)の SPA
 backend/           Lambda関数(本家 + handlers/uraneko)
 infra/             CDK スタック定義(本家 lib/ + uraneko は lib/uraneko/)
