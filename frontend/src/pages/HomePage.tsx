@@ -11,6 +11,7 @@ import {
 } from 'framer-motion';
 import avatarImg from '@/assets/avatar.png';
 import underConstructionImg from '@/assets/under-construction.png';
+import ModelHero from '@/components/ModelHero';
 import { kindLabel, categoryEmoji, firstImage } from '@/data/mockProjects';
 import { fetchContributions, fetchProjects, type ContributionCalendar } from '@/lib/api';
 import type { Project } from '../../../shared/src/types';
@@ -29,7 +30,7 @@ function accentPair(id: string): { color: string; accent: string } {
 }
 
 // featured を指定した順に優先し、足りない分は更新の新しい順で埋める。
-// 指定を忘れても放置で古くならず、出したいものは確実に出せる
+// 指定を忘れても放置で古くならず、出したいものは確実に出せる。featured: false のものは補完にも使わない
 function pickFeatured(projects: Project[]): Project[] {
   const byUpdated = [...projects].sort(
     (a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id)
@@ -37,7 +38,7 @@ function pickFeatured(projects: Project[]): Project[] {
   const picked = byUpdated.filter((p) => p.featured);
   for (const p of byUpdated) {
     if (picked.length >= FEATURED_COUNT) break;
-    if (!p.featured) picked.push(p);
+    if (p.featured === undefined) picked.push(p);
   }
   return picked.slice(0, FEATURED_COUNT);
 }
@@ -980,46 +981,39 @@ const playgroundItems = [
 
 function Playground() {
   return (
-    <div className="mx-auto grid max-w-3xl gap-4 px-6 sm:grid-cols-2">
-      {playgroundItems.map((item, i) => (
-        <motion.div
-          key={item.to}
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5, delay: i * 0.1 }}
-        >
-          <Link
-            to={item.to}
-            className={`group relative block overflow-hidden rounded-2xl border border-white/[0.06] bg-white/[0.02] p-6 transition-all duration-300 ${item.border} hover:bg-white/[0.04]`}
+    <div className="mx-auto max-w-5xl px-6">
+      {/* キャラクターがカードの上へはみ出すぶん、見出しとの間を空ける */}
+      <div className="pt-16 md:pt-20">
+        <ModelHero />
+      </div>
+      <div className="mt-4 grid gap-3 sm:grid-cols-3">
+        {playgroundItems.map((item, i) => (
+          <motion.div
+            key={item.to}
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.5, delay: i * 0.1 }}
           >
-            {/* Gradient glow on hover */}
-            <div
-              className={`absolute inset-0 bg-gradient-to-br ${item.gradient} opacity-0 transition-opacity duration-500 group-hover:opacity-100`}
-            />
-
-            <div className="relative z-10">
-              <span className="text-3xl">{item.icon}</span>
-              <h3 className="mt-4 text-lg font-bold text-white">
-                {item.title}
-              </h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-white/35 transition-colors group-hover:text-white/50">
-                {item.desc}
-              </p>
-              <span className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-white/25 transition-colors group-hover:text-white/50">
-                Try it
-                <motion.span
-                  className="inline-block"
-                  animate={{ x: [0, 3, 0] }}
-                  transition={{ duration: 1.5, repeat: Infinity }}
-                >
-                  →
-                </motion.span>
-              </span>
-            </div>
-          </Link>
-        </motion.div>
-      ))}
+            <Link
+              to={item.to}
+              className={`group relative flex h-full items-center gap-3 overflow-hidden rounded-xl border border-white/[0.06] bg-white/[0.02] px-4 py-3 transition-all duration-300 ${item.border} hover:bg-white/[0.04]`}
+            >
+              {/* Gradient glow on hover */}
+              <div
+                className={`absolute inset-0 bg-gradient-to-br ${item.gradient} opacity-0 transition-opacity duration-500 group-hover:opacity-100`}
+              />
+              <span className="relative z-10 text-xl">{item.icon}</span>
+              <div className="relative z-10 min-w-0">
+                <h3 className="text-sm font-bold text-white/80">{item.title}</h3>
+                <p className="mt-0.5 text-xs leading-snug text-white/35 transition-colors group-hover:text-white/50">
+                  {item.desc}
+                </p>
+              </div>
+            </Link>
+          </motion.div>
+        ))}
+      </div>
     </div>
   );
 }

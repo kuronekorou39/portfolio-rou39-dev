@@ -164,7 +164,7 @@
     "updatedAt": "2026-01-04",
     "size": "medium",
     "published": true,
-    "priority": 18
+    "priority": 19
   },
   {
     "id": "icon-builder",
@@ -295,7 +295,7 @@
     "updatedAt": "2026-08-08",
     "size": "small",
     "published": true,
-    "priority": 8
+    "priority": 9
   },
   {
     "id": "ad-skipper-prime",
@@ -333,7 +333,7 @@
     "updatedAt": "2026-08-08",
     "size": "small",
     "published": true,
-    "priority": 9
+    "priority": 10
   },
   {
     "id": "ad-skipper-youtube",
@@ -368,7 +368,7 @@
     "updatedAt": "2026-08-08",
     "size": "small",
     "published": true,
-    "priority": 7
+    "priority": 8
   },
   {
     "id": "local-port-board",
@@ -422,7 +422,7 @@
     "updatedAt": "2026-04-03",
     "size": "medium",
     "published": true,
-    "priority": 13
+    "priority": 14
   },
   {
     "id": "actlog-app",
@@ -488,7 +488,7 @@
         "os": "windows"
       }
     ],
-    "priority": 12
+    "priority": 13
   },
   {
     "id": "deka-mado",
@@ -637,7 +637,7 @@
     "updatedAt": "2026-08-21",
     "size": "small",
     "published": true,
-    "priority": 14
+    "priority": 15
   },
   {
     "id": "mobile-bex",
@@ -815,7 +815,7 @@
     "updatedAt": "2026-09-04",
     "size": "medium",
     "published": true,
-    "priority": 17
+    "priority": 18
   },
   {
     "id": "tapomaton",
@@ -909,7 +909,7 @@
     "updatedAt": "2026-11-18",
     "size": "small",
     "published": true,
-    "priority": 11
+    "priority": 12
   },
   {
     "id": "ai-illust-cleaner",
@@ -949,7 +949,7 @@
     "updatedAt": "2026-11-22",
     "size": "small",
     "published": true,
-    "priority": 10
+    "priority": 11
   },
   {
     "id": "twitch-who-said",
@@ -990,7 +990,7 @@
     "updatedAt": "2026-11-22",
     "size": "small",
     "published": true,
-    "priority": 15
+    "priority": 16
   },
   {
     "id": "bento-home",
@@ -1029,7 +1029,7 @@
     "updatedAt": "2026-11-04",
     "size": "medium",
     "published": true,
-    "priority": 16
+    "priority": 17
   },
   {
     "id": "pocket-shell",
@@ -1069,6 +1069,42 @@
     "updatedAt": "2026-11-04",
     "size": "small",
     "published": true,
-    "priority": 19
+    "priority": 20
+  },
+  {
+    "id": "akatsume",
+    "title": "アカツメ",
+    "subtitle": "歩いて、転んで、目を回す自作の3Dモデル",
+    "description": "自作の3Dモデル。レッドカーペットを歩き、手を振り、跳び、転んで、目を回す。\n\nカメラは自由に動かせる。ドラッグで回し、ホイールで寄る。スマホは1本指で回し、2本指で寄る。",
+    "howToUse": "",
+    "category": "web",
+    "tags": [
+      "3D",
+      "VRM",
+      "Three.js",
+      "Python",
+      "Blender"
+    ],
+    "platform": [
+      "Web"
+    ],
+    "icon": "/projects/akatsume/icon.png",
+    "screenshots": [
+      "/projects/akatsume/wave.webp",
+      "/projects/akatsume/jump.webp",
+      "/projects/akatsume/trip.webp",
+      "/projects/akatsume/stand.webp",
+      "/projects/akatsume/dizzy.webp"
+    ],
+    "links": {
+      "web": "https://rou39.com/models/akatsume/"
+    },
+    "status": "active",
+    "publishedAt": "2026-12-28",
+    "updatedAt": "2026-12-28",
+    "size": "medium",
+    "published": true,
+    "featured": false,
+    "priority": 7
   }
 ]

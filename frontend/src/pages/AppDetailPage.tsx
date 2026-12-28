@@ -484,7 +484,7 @@ export default function AppDetailPage() {
   // 端まで行ったら反対の端へ回す
   const showShot = (i: number) => setShot((i + shots.length) % shots.length);
 
-  const tabs: { key: Tab; label: string }[] = isComingSoon
+  const allTabs: { key: Tab; label: string }[] = isComingSoon
     ? [
         { key: 'about', label: 'About' },
         { key: 'feedback', label: 'Feedback' },
@@ -495,6 +495,11 @@ export default function AppDetailPage() {
         { key: 'reviews', label: 'Reviews' },
         ...(comments.length > 0 ? [{ key: 'feedback' as Tab, label: 'Feedback' }] : []),
       ];
+  // 説明や使い方を書いていないアプリでは、空のタブを出さない
+  const tabs = allTabs.filter(
+    ({ key }) => !(key === 'about' && !project.description) && !(key === 'howto' && !project.howToUse),
+  );
+  const currentTab = tabs.some(({ key }) => key === activeTab) ? activeTab : tabs[0].key;
 
   return (
     <div className="relative isolate min-h-screen bg-[#060608] text-white">
@@ -718,13 +723,13 @@ export default function AppDetailPage() {
                   key={tab.key}
                   onClick={() => setActiveTab(tab.key)}
                   className={`relative shrink-0 px-3 py-2.5 text-sm font-medium transition-all sm:px-4 ${
-                    activeTab === tab.key
+                    currentTab === tab.key
                       ? 'text-white'
                       : 'text-white/55 hover:text-white/85'
                   }`}
                 >
                   {tab.label}
-                  {activeTab === tab.key && (
+                  {currentTab === tab.key && (
                     <span className="absolute bottom-0 left-0 right-0 h-0.5 rounded-full bg-blue-400" />
                   )}
                 </button>
@@ -734,25 +739,25 @@ export default function AppDetailPage() {
             {/* Tab content */}
             <AnimatePresence mode="wait">
               <motion.div
-                key={activeTab}
+                key={currentTab}
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
                 transition={{ duration: 0.2 }}
               >
-            {activeTab === 'about' && (
+            {currentTab === 'about' && (
               <div className="selectable md-content">
                 <Markdown>{project.description}</Markdown>
               </div>
             )}
 
-            {activeTab === 'howto' && (
+            {currentTab === 'howto' && (
               <div className="selectable md-content">
                 <Markdown>{project.howToUse}</Markdown>
               </div>
             )}
 
-            {activeTab === 'feedback' && (
+            {currentTab === 'feedback' && (
               <div>
                 {/* Comment form */}
                 <div className="mb-8 rounded-xl border-l-2 border-blue-400/30 bg-white/[0.04] p-4 sm:p-6">
@@ -953,7 +958,7 @@ export default function AppDetailPage() {
               </div>
             )}
 
-            {activeTab === 'reviews' && (
+            {currentTab === 'reviews' && (
               <div>
                 {/* Review summary */}
                 <div className="mb-8 flex items-center gap-6 rounded-xl border-l-2 border-blue-400/30 bg-white/[0.04] p-4 sm:p-6">

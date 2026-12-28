@@ -42,7 +42,7 @@ export interface Project {
   links: ProjectLinks;
   downloads?: DownloadEntry[];
   published?: boolean;
-  /** トップページの Featured 枠に優先的に出す。未指定分は updatedAt の新しい順で補完される */
+  /** トップページの Featured 枠に優先的に出す。未指定分は updatedAt の新しい順で補完される。false なら補完にも出さない */
   featured?: boolean;
   /** Apps の「おすすめ順」とタイムラインの並びの順位。小さいほど上。未指定は後ろ */
   priority?: number;
