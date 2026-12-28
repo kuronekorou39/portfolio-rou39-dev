@@ -121,13 +121,13 @@
     "downloads": [
       {
         "label": "Android (.apk)",
-        "url": "https://github.com/kuronekorou39/u2b-loop-app/releases/download/v1.160.0/u2b-loop-v1.160.0.apk",
+        "url": "https://github.com/kuronekorou39/u2b-loop-app/releases/download/v1.162.0/u2b-loop-v1.162.0.apk",
         "os": "android"
       }
     ],
     "status": "active",
     "publishedAt": "2025-01-15",
-    "updatedAt": "2026-12-14",
+    "updatedAt": "2026-12-28",
     "size": "medium",
     "published": true,
     "priority": 4
