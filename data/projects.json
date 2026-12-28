@@ -164,7 +164,7 @@
     "updatedAt": "2026-01-04",
     "size": "medium",
     "published": true,
-    "priority": 12
+    "priority": 18
   },
   {
     "id": "icon-builder",
@@ -295,7 +295,7 @@
     "updatedAt": "2026-08-08",
     "size": "small",
     "published": true,
-    "priority": 14
+    "priority": 8
   },
   {
     "id": "ad-skipper-prime",
@@ -333,7 +333,7 @@
     "updatedAt": "2026-08-08",
     "size": "small",
     "published": true,
-    "priority": 15
+    "priority": 9
   },
   {
     "id": "ad-skipper-youtube",
@@ -368,7 +368,7 @@
     "updatedAt": "2026-08-08",
     "size": "small",
     "published": true,
-    "priority": 13
+    "priority": 7
   },
   {
     "id": "local-port-board",
@@ -422,7 +422,7 @@
     "updatedAt": "2026-04-03",
     "size": "medium",
     "published": true,
-    "priority": 9
+    "priority": 13
   },
   {
     "id": "actlog-app",
@@ -488,7 +488,7 @@
         "os": "windows"
       }
     ],
-    "priority": 11
+    "priority": 12
   },
   {
     "id": "deka-mado",
@@ -637,7 +637,7 @@
     "updatedAt": "2026-08-21",
     "size": "small",
     "published": true,
-    "priority": 10
+    "priority": 14
   },
   {
     "id": "mobile-bex",
@@ -815,7 +815,7 @@
     "updatedAt": "2026-09-04",
     "size": "medium",
     "published": true,
-    "priority": 7
+    "priority": 17
   },
   {
     "id": "tapomaton",
@@ -909,7 +909,7 @@
     "updatedAt": "2026-11-18",
     "size": "small",
     "published": true,
-    "priority": 8
+    "priority": 11
   },
   {
     "id": "ai-illust-cleaner",
@@ -949,7 +949,7 @@
     "updatedAt": "2026-11-22",
     "size": "small",
     "published": true,
-    "priority": 16
+    "priority": 10
   },
   {
     "id": "twitch-who-said",
@@ -990,7 +990,7 @@
     "updatedAt": "2026-11-22",
     "size": "small",
     "published": true,
-    "priority": 17
+    "priority": 15
   },
   {
     "id": "bento-home",
@@ -1029,7 +1029,7 @@
     "updatedAt": "2026-11-04",
     "size": "medium",
     "published": true,
-    "priority": 18
+    "priority": 16
   },
   {
     "id": "pocket-shell",

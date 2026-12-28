@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { kindLabel, categoryEmoji, statusLabel, firstImage } from '@/data/mockProjects';
 import { fetchProjects } from '@/lib/api';
+import { compareRecommended, compareStatus } from '@/lib/projectOrder';
 import type { Project, ProjectCategory } from '../../../shared/src/types';
 import PageBackground from '@/components/PageBackground';
 
@@ -28,14 +29,6 @@ const DEFAULT_SORT: SortKey = 'recommended';
 const TAG_FILTER_LIMIT = 10;
 // updatedAt がこれ以内なら NEW バッジを出す
 const NEW_BADGE_DAYS = 30;
-
-// coming-soon と archived は、どのソートを選んでも後ろへ送る
-const statusRank: Record<string, number> = {
-  active: 0,
-  development: 0,
-  'coming-soon': 1,
-  archived: 2,
-};
 
 function daysSince(iso: string): number {
   const t = Date.parse(iso);
@@ -188,11 +181,11 @@ export default function AppsPage() {
     // 最後に id で比較して並びを固定する。これが無いと DynamoDB の Scan が返した順に
     // 引きずられて、デプロイのたびに一覧の順番が変わってしまう
     return matched.sort((a, b) => {
-      const rank = (statusRank[a.status] ?? 9) - (statusRank[b.status] ?? 9);
+      if (sort === 'recommended') return compareRecommended(a, b);
+      const rank = compareStatus(a, b);
       if (rank !== 0) return rank;
       let diff = 0;
-      if (sort === 'recommended') diff = (a.priority ?? Infinity) - (b.priority ?? Infinity) || 0;
-      else if (sort === 'popular') diff = (b.viewCount ?? 0) - (a.viewCount ?? 0);
+      if (sort === 'popular') diff = (b.viewCount ?? 0) - (a.viewCount ?? 0);
       else if (sort === 'new') diff = b.publishedAt.localeCompare(a.publishedAt);
       else diff = b.updatedAt.localeCompare(a.updatedAt);
       return diff !== 0 ? diff : a.id.localeCompare(b.id);

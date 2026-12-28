@@ -14,6 +14,7 @@ import {
 } from '@/lib/activity';
 import { localToday } from '@/lib/devlogActivity';
 import { fetchPostIndex, type PostMeta } from '@/lib/posts';
+import { compareRecommended } from '@/lib/projectOrder';
 import { categoryEmoji } from '@/data/mockProjects';
 import type { Project } from '../../../shared/src/types';
 import PageBackground from '@/components/PageBackground';
@@ -210,17 +211,16 @@ export default function TimelinePage() {
         const logs = posts.filter((post) => post.projects.includes(project.id));
         const logsByDate = new Map<string, PostMeta[]>();
         for (const log of logs) logsByDate.set(log.date, [...(logsByDate.get(log.date) ?? []), log]);
-        const last = Object.keys(days).sort().at(-1) ?? '';
         // 目標とコミットを合わせた、この行の最初と最後の日
         const points = [
           ...Object.keys(days),
           ...own.flatMap((g) => [g.start, g.due, g.done ?? (today > g.due ? today : g.due)]),
         ].sort();
         const extent = points.length > 0 ? { first: points[0], last: points[points.length - 1] } : null;
-        return { project, days, goals: own, lanes, laneCount: Math.max(1, ...lanes.map((l) => l + 1)), logs, logsByDate, last, extent };
+        return { project, days, goals: own, lanes, laneCount: Math.max(1, ...lanes.map((l) => l + 1)), logs, logsByDate, extent };
       })
-      // 目標のあるアプリ、次に最近動いたアプリを上に
-      .sort((a, b) => b.goals.length - a.goals.length || b.last.localeCompare(a.last) || a.project.title.localeCompare(b.project.title));
+      // 最近動いた順にはしない。小さな手入れをしただけのアプリが、見てほしいアプリより上に来るため
+      .sort((a, b) => compareRecommended(a.project, b.project));
   }, [projects, activity, posts, today]);
 
   // 開いたときは今日のあたりを見せる
