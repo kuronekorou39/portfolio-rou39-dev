@@ -165,7 +165,20 @@ export class WafStack extends cdk.Stack {
               ),
             },
           },
-          action: { block: {} },
+          // 既定の 403 だと、FrontendStack の errorResponses (403 → index.html を 200) に拾われ、
+          // APK やモデルの代わりにトップページの HTML が正常な返事として届いてしまう。
+          // CloudFront が置き換えない 429 を返し、ブラウザの控えにも残さない。
+          action: {
+            block: {
+              customResponse: {
+                responseCode: 429,
+                responseHeaders: [
+                  { name: 'Retry-After', value: '300' },
+                  { name: 'Cache-Control', value: 'no-store' },
+                ],
+              },
+            },
+          },
           visibilityConfig: visibility('LargeFileRateLimit'),
         },
         {
