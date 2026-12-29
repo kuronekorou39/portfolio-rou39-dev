@@ -108,7 +108,9 @@ const version =
     quiet: true,
   }).replace(/^v/, '');
 
-if (!/^\d+(\.\d+)*$/.test(version)) fail(`バージョンの形が変です: ${version}`);
+// テスト版は `1.158.0-beta.1` のように印付きの番号で出すアプリもある
+if (!/^\d+(\.\d+)*(-beta\.\d+)?$/.test(version)) fail(`バージョンの形が変です: ${version}`);
+if (version.includes('-') && !beta) fail(`${version} はテスト版です。--beta を付けてください`);
 
 const apkName = app.apkName(version);
 const apkUrl = `${SITE_BASE}/${apkName}`;

@@ -89,7 +89,9 @@ async function inspect(project) {
       repo: source.repo,
       private: info[0] === 'true',
       // 公開ページに載せたリンクが private のリポジトリを指していると、訪問者には 404 になる
-      deadLink: info[0] === 'true' && !!project.links?.github,
+      deadLink: info[0] === 'true'
+        && (!!project.links?.github
+          || (project.downloads ?? []).some((d) => d.url.startsWith(`https://github.com/${source.repo}/`))),
       commits: dates.length,
       days,
       latest,
