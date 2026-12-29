@@ -1,0 +1,5 @@
+{
+  "version": "1.162.2-beta.1",
+  "release_notes": "ビルドの道具(Gradle・AGP・Kotlin)を新しくしたテスト版です。機能は変わりません",
+  "apk_url": "https://rou39.com/u2b-loop/u2b-loop-v1.162.2-beta.1.apk"
+}
