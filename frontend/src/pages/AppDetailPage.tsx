@@ -11,7 +11,7 @@ import PageBackground from '@/components/PageBackground';
 
 type Tab = 'about' | 'howto' | 'reviews' | 'feedback';
 
-const PRIMARY = 'flex flex-1 items-center justify-center gap-2 rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-black transition-transform hover:scale-[1.02] lg:flex-none';
+const PRIMARY = 'flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-black transition-transform hover:scale-[1.02] lg:flex-none';
 
 const GitHubIcon = ({ size = 14 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
@@ -33,13 +33,19 @@ const PlayStoreIcon = ({ size = 14 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor"><path d="M3.61 1.84 13.8 12 3.61 22.16a1.7 1.7 0 0 1-.6-1.3V3.14c0-.52.24-.99.6-1.3zm11.4 11.32 2.53 2.53-11.2 6.4 8.67-8.93zM20.6 10.4c.86.48.86 1.72 0 2.2l-2.72 1.55L15.1 12l2.78-2.15 2.72 1.55zM6.34 1.11l11.2 6.4-2.53 2.53L6.34 1.1z"/></svg>
 );
 
+const AndroidIcon = ({ size = 14 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor"><path d="M18.44 5.56c-.68 1.17-1.35 2.33-2.03 3.5l-.11-.05a12.2 12.2 0 0 0-8.68.04L5.6 5.56a1.15 1.15 0 0 0-1.52-.4c-.48.29-.71.94-.39 1.5l1.95 3.37C2.9 11.55.45 14.77 0 18.99h24c-.45-4.2-2.88-7.4-5.62-8.94l1.97-3.38c.2-.36.18-.8-.01-1.12a1.1 1.1 0 0 0-1.9.01zM7.05 15.7a1.1 1.1 0 1 1 0-2.2 1.1 1.1 0 0 1 0 2.2zm9.9 0a1.1 1.1 0 1 1 0-2.2 1.1 1.1 0 0 1 0 2.2z"/></svg>
+);
+
 function detectOS(): string {
   const ua = navigator.userAgent.toLowerCase();
-  if (ua.includes('win')) return 'windows';
-  if (ua.includes('mac')) return 'mac';
-  if (ua.includes('linux')) return 'linux';
+  // Android の UA は linux を、iPhone の UA は mac を含むので、スマホを先に見る
   if (ua.includes('android')) return 'android';
   if (ua.includes('iphone') || ua.includes('ipad')) return 'ios';
+  if (ua.includes('win')) return 'windows';
+  // iPad は Mac と同じ UA を名乗る。タッチできる Mac は無いので、それで見分ける
+  if (ua.includes('mac')) return navigator.maxTouchPoints > 1 ? 'ios' : 'mac';
+  if (ua.includes('linux')) return 'linux';
   return 'other';
 }
 
@@ -105,6 +111,41 @@ function DownloadButton({ projectId, downloads, compact = false }: { projectId: 
       )}
     </div>
   );
+}
+
+/**
+ * スマホ版の入手ボタン。「どの端末向けか」を大きく、「押すと何が起きるか」を下に小さく書く。
+ * スマホで見ているときは、その端末向けを先頭に出して目立たせ、もう一方は控えめにする。
+ */
+function MobileAppButtons({ project }: { project: Project }) {
+  const userOS = detectOS();
+  const { appStore, playStore } = project.links;
+  const entries = [
+    ...(appStore ? [{ os: 'ios', name: 'iPhone 版', how: 'App Store で開く', href: appStore, icon: <AppleIcon size={22} />, external: true }] : []),
+    ...(playStore ? [{ os: 'android', name: 'Android 版', how: 'Google Play で開く', href: playStore, icon: <PlayStoreIcon size={20} />, external: true }] : []),
+    ...(project.downloads?.some((dl) => dl.os === 'android')
+      ? [{ os: 'android', name: 'Android 版', how: 'APK をダウンロード', href: dlUrl(project.id, 'android'), icon: <AndroidIcon size={24} />, external: false }]
+      : []),
+  ];
+  const hasOwn = entries.some((e) => e.os === userOS);
+  const sorted = [...entries].sort((a, b) => Number(b.os === userOS) - Number(a.os === userOS));
+
+  return sorted.map((e) => (
+    <a
+      key={e.href}
+      href={e.href}
+      {...(e.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+      className={`flex flex-1 items-center justify-center gap-2.5 whitespace-nowrap rounded-xl border px-4 py-2 transition-transform hover:scale-[1.02] sm:px-5 lg:flex-none ${
+        !hasOwn || e.os === userOS ? 'border-white bg-white text-black' : 'border-white/25 text-white/85'
+      }`}
+    >
+      {e.icon}
+      <span className="text-left leading-tight">
+        <span className="block text-sm font-bold">{e.name}</span>
+        <span className="block text-[11px] opacity-70">{e.how}</span>
+      </span>
+    </a>
+  ));
 }
 
 function formatDateTime(iso: string): string {
@@ -200,6 +241,8 @@ export default function AppDetailPage() {
   // 大きく出しているスクショの番号と、横に払ったかを見るための指の位置
   const [shot, setShot] = useState(0);
   const [touchX, setTouchX] = useState<number | null>(null);
+  // 1 枚目が縦長か。読み込んで寸法が分かるまでは null
+  const [firstIsPortrait, setFirstIsPortrait] = useState<boolean | null>(null);
   const [project, setProject] = useState<Project | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
@@ -480,7 +523,20 @@ export default function AppDetailPage() {
   const myReview = user ? reviews.find((r) => r.userId === user.userId) : null;
 
   const isComingSoon = project.status === 'coming-soon';
+  // Android は MobileAppButtons が出すので、残りだけを Download ボタンに回す
+  const otherDownloads = (project.downloads ?? []).filter((dl) => dl.os !== 'android');
   const shots = project.screenshots ?? [];
+  // 縦長の素材は説明の横に並べ、横長の素材は上に幅いっぱいで出す。配置は 1 枚目で決め、送っても変えない。
+  // 寸法が分かるまでは、スマホアプリなら縦長とみなしておく(読み込み後に配置が動くのを減らす)
+  const portrait = shots.length > 0 && (firstIsPortrait ?? project.category === 'mobile');
+  const measureFirst = (width: number, height: number) => {
+    if (shot === 0 && width > 0) setFirstIsPortrait(height > width);
+  };
+  const mediaSize = portrait ? 'aspect-[9/16] w-full' : 'h-[60vw] max-h-[560px] min-h-[220px] w-full';
+  // 狭い窓の縦長では、画面に重ならないよう枠の外側の余白に置く
+  const arrowClass = `absolute top-1/2 -translate-y-1/2 rounded-full bg-black/60 p-2.5 text-white/85 backdrop-blur transition hover:bg-black/80 hover:text-white ${
+    portrait ? 'md:opacity-0 md:group-hover:opacity-100' : 'sm:opacity-0 sm:group-hover:opacity-100'
+  }`;
   // 端まで行ったら反対の端へ回す
   const showShot = (i: number) => setShot((i + shots.length) % shots.length);
 
@@ -554,20 +610,10 @@ export default function AppDetailPage() {
                   <ExternalLinkIcon /> Open App
                 </a>
               )}
-              {/* ストアはインストールの主な導線なので、APK 等の直接ダウンロードより先に置く */}
-              {project.links.appStore && (
-                <a href={project.links.appStore} target="_blank" rel="noopener noreferrer" className={PRIMARY}>
-                  <AppleIcon /> App Store
-                </a>
-              )}
-              {project.links.playStore && (
-                <a href={project.links.playStore} target="_blank" rel="noopener noreferrer" className={PRIMARY}>
-                  <PlayStoreIcon /> Google Play
-                </a>
-              )}
-              {project.downloads && project.downloads.length > 0 && (
+              <MobileAppButtons project={project} />
+              {otherDownloads.length > 0 && (
                 <div className="min-w-[10rem] flex-1 lg:flex-none">
-                  <DownloadButton projectId={project.id} downloads={project.downloads} />
+                  <DownloadButton projectId={project.id} downloads={otherDownloads} />
                 </div>
               )}
               {!project.downloads?.length && project.links.download && (
@@ -601,121 +647,127 @@ export default function AppDetailPage() {
           )}
         </motion.header>
 
-        {/* スクショ: 1 枚目を大きく。下に全部を小さく並べ、左右で切り替える */}
-        {shots.length > 0 && (
-          <motion.section
-            className="mt-8"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.1 }}
-          >
-            <div
-              className="group relative overflow-hidden rounded-2xl border border-white/10 bg-[#0d0f14]"
-              onTouchStart={(e) => setTouchX(e.touches[0].clientX)}
-              onTouchEnd={(e) => {
-                if (touchX === null) return;
-                const dx = e.changedTouches[0].clientX - touchX;
-                // 指で横に払ったら前後へ。小さな動きはタップとして扱う
-                if (Math.abs(dx) > 40) showShot(shot + (dx < 0 ? 1 : -1));
-                setTouchX(null);
-              }}
-            >
-              {isVideo(shots[shot]) ? (
-                // 動画は音なしで自動再生。操作バーがあるので、押して拡大はしない
-                <video
-                  key={shots[shot]}
-                  src={shots[shot]}
-                  autoPlay
-                  muted
-                  loop
-                  playsInline
-                  controls
-                  className="block h-[60vw] max-h-[560px] min-h-[220px] w-full object-contain"
-                />
-              ) : (
-              <button
-                type="button"
-                onClick={() => setLightboxIndex(shot)}
-                className="block h-[60vw] max-h-[560px] min-h-[220px] w-full cursor-zoom-in"
-                aria-label="拡大して見る"
-              >
-                <AnimatePresence mode="wait" initial={false}>
-                  <motion.img
-                    key={shot}
-                    src={shots[shot]}
-                    alt={`${project.title} の画面 ${shot + 1}`}
-                    className="h-full w-full object-contain"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.18 }}
-                  />
-                </AnimatePresence>
-              </button>
-              )}
-              {shots.length > 1 && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => showShot(shot - 1)}
-                    aria-label="前の画像"
-                    className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-black/60 p-2.5 text-white/85 backdrop-blur transition hover:bg-black/80 hover:text-white sm:opacity-0 sm:group-hover:opacity-100"
-                  >
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polyline points="15 18 9 12 15 6"/></svg>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => showShot(shot + 1)}
-                    aria-label="次の画像"
-                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-black/60 p-2.5 text-white/85 backdrop-blur transition hover:bg-black/80 hover:text-white sm:opacity-0 sm:group-hover:opacity-100"
-                  >
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polyline points="9 18 15 12 9 6"/></svg>
-                  </button>
-                  <span className="absolute right-3 top-3 rounded-full bg-black/60 px-2.5 py-1 text-xs tabular-nums text-white/85 backdrop-blur">
-                    {shot + 1} / {shots.length}
-                  </span>
-                </>
-              )}
-            </div>
-            {shots.length > 1 && (
-              <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
-                {shots.map((src, i) => (
-                  <button
-                    key={src}
-                    type="button"
-                    onClick={() => showShot(i)}
-                    aria-label={`${i + 1} 枚目`}
-                    aria-current={i === shot}
-                    className={`relative h-16 shrink-0 overflow-hidden rounded-lg border-2 transition sm:h-20 ${
-                      i === shot ? 'border-[#60a5fa]' : 'border-transparent opacity-55 hover:opacity-100'
-                    }`}
-                  >
-                    {isVideo(src) ? (
-                      <>
-                        {/* 頭の 1 コマを小さく出す。中身は選ばれるまで読み込まない */}
-                        <video src={`${src}#t=0.5`} muted playsInline preload="metadata" className="h-full w-auto object-cover" />
-                        <span className="absolute inset-0 flex items-center justify-center bg-black/30">
-                          <svg width="22" height="22" viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z" /></svg>
-                        </span>
-                      </>
-                    ) : (
-                      <img src={src} alt="" loading="lazy" className="h-full w-auto object-cover" />
-                    )}
-                  </button>
-                ))}
-              </div>
-            )}
-          </motion.section>
-        )}
-
         <motion.div
-          className="mt-10 flex flex-col gap-10 lg:flex-row"
+          className={`mt-8 grid gap-10 ${
+            portrait
+              ? 'md:grid-cols-[280px_minmax(0,1fr)] md:grid-rows-[auto_1fr] md:gap-8 xl:grid-cols-[280px_minmax(0,1fr)_240px] xl:grid-rows-none'
+              : 'lg:grid-cols-[minmax(0,1fr)_18rem]'
+          }`}
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.15 }}
+          transition={{ duration: 0.5, delay: 0.1 }}
         >
-          {/* ===== 左: 説明・使い方・レビュー ===== */}
-          <div className="min-w-0 flex-1">
+          {/* ===== スクショ: 1 枚目を大きく。下に全部を小さく並べ、左右で切り替える ===== */}
+          {shots.length > 0 && (
+            <section className={portrait ? 'md:sticky md:top-20 md:row-span-2 md:self-start xl:row-span-1' : 'lg:col-span-2'}>
+              <div
+                className={`group relative ${portrait ? 'mx-auto w-[min(66vw,300px)] md:w-full' : ''}`}
+                onTouchStart={(e) => setTouchX(e.touches[0].clientX)}
+                onTouchEnd={(e) => {
+                  if (touchX === null) return;
+                  const dx = e.changedTouches[0].clientX - touchX;
+                  // 指で横に払ったら前後へ。小さな動きはタップとして扱う
+                  if (Math.abs(dx) > 40) showShot(shot + (dx < 0 ? 1 : -1));
+                  setTouchX(null);
+                }}
+              >
+                <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0d0f14]">
+                {isVideo(shots[shot]) ? (
+                  // 動画は音なしで自動再生。操作バーがあるので、押して拡大はしない
+                  <video
+                    key={shots[shot]}
+                    src={shots[shot]}
+                    autoPlay
+                    muted
+                    loop
+                    playsInline
+                    controls
+                    onLoadedMetadata={(e) => measureFirst(e.currentTarget.videoWidth, e.currentTarget.videoHeight)}
+                    className={`block object-contain ${mediaSize}`}
+                  />
+                ) : (
+                <button
+                  type="button"
+                  onClick={() => setLightboxIndex(shot)}
+                  className={`block cursor-zoom-in ${mediaSize}`}
+                  aria-label="拡大して見る"
+                >
+                  <AnimatePresence mode="wait" initial={false}>
+                    <motion.img
+                      key={shot}
+                      src={shots[shot]}
+                      alt={`${project.title} の画面 ${shot + 1}`}
+                      onLoad={(e) => measureFirst(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)}
+                      className="h-full w-full object-contain"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.18 }}
+                    />
+                  </AnimatePresence>
+                </button>
+                )}
+                </div>
+                {shots.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => showShot(shot - 1)}
+                      aria-label="前の画像"
+                      className={`${arrowClass} ${portrait ? '-left-12 md:left-3' : 'left-3'}`}
+                    >
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => showShot(shot + 1)}
+                      aria-label="次の画像"
+                      className={`${arrowClass} ${portrait ? '-right-12 md:right-3' : 'right-3'}`}
+                    >
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+                    </button>
+                    {/* 縦長では画面に重なるので出さない(位置は下の一覧で分かる) */}
+                    {!portrait && (
+                      <span className="absolute right-3 top-3 rounded-full bg-black/60 px-2.5 py-1 text-xs tabular-nums text-white/85 backdrop-blur">
+                        {shot + 1} / {shots.length}
+                      </span>
+                    )}
+                  </>
+                )}
+              </div>
+              {shots.length > 1 && (
+                <div className={`mt-3 flex gap-2 overflow-x-auto pb-1 ${portrait ? 'justify-center-safe' : ''}`}>
+                  {shots.map((src, i) => (
+                    <button
+                      key={src}
+                      type="button"
+                      onClick={() => showShot(i)}
+                      aria-label={`${i + 1} 枚目`}
+                      aria-current={i === shot}
+                      className={`relative h-16 shrink-0 overflow-hidden rounded-lg border-2 transition sm:h-20 ${
+                        i === shot ? 'border-[#60a5fa]' : 'border-transparent opacity-55 hover:opacity-100'
+                      }`}
+                    >
+                      {isVideo(src) ? (
+                        <>
+                          {/* 頭の 1 コマを小さく出す。中身は選ばれるまで読み込まない */}
+                          <video src={`${src}#t=0.5`} muted playsInline preload="metadata" className="h-full w-auto object-cover" />
+                          <span className="absolute inset-0 flex items-center justify-center bg-black/30">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z" /></svg>
+                          </span>
+                        </>
+                      ) : (
+                        <img src={src} alt="" loading="lazy" className="h-full w-auto object-cover" />
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* ===== 説明・使い方・レビュー ===== */}
+          <div className="min-w-0">
             {/* Tabs */}
             <div className="mb-6 flex gap-1 overflow-x-auto border-b border-white/10">
               {tabs.map((tab) => (
@@ -1115,8 +1167,8 @@ export default function AppDetailPage() {
             </AnimatePresence>
           </div>
 
-          {/* ===== 右: 情報。狭い窓では本文の下に回る ===== */}
-          <aside className="w-full shrink-0 lg:w-72">
+          {/* ===== 情報。広い窓では右端、狭い窓では本文の下に回る ===== */}
+          <aside className={portrait ? 'md:col-start-2 xl:col-start-auto' : ''}>
             <div className="space-y-4 lg:sticky lg:top-20">
               <div className="rounded-xl border border-white/10 bg-[#0d0f14]/80 p-5 backdrop-blur-md">
                 <dl className="space-y-3 text-sm">
