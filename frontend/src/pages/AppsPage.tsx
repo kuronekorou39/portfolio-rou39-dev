@@ -35,25 +35,6 @@ function daysSince(iso: string): number {
   return Number.isFinite(t) ? (Date.now() - t) / 86_400_000 : Infinity;
 }
 
-// カードを置く列を決めるための、おおよその高さ(px)
-const CARD_TEXT_HEIGHT = 240;
-const CARD_IMAGE_HEIGHT = { small: 0, medium: 192, large: 256 };
-
-function readColumnCount(): number {
-  if (window.matchMedia('(min-width: 1024px)').matches) return 3;
-  return window.matchMedia('(min-width: 640px)').matches ? 2 : 1;
-}
-
-function useColumnCount(): number {
-  const [count, setCount] = useState(readColumnCount);
-  useEffect(() => {
-    const onResize = () => setCount(readColumnCount());
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
-  return count;
-}
-
 // 技術タグは 1 行に収める。入りきらないぶんは「+N」にまとめる。
 // 幅はカードごとに違うので、全部を見えない所に並べて測ってから、入る数を決める
 function TagLine({ tags }: { tags: string[] }) {
@@ -185,26 +166,12 @@ export default function AppsPage() {
       const rank = compareStatus(a, b);
       if (rank !== 0) return rank;
       let diff = 0;
-      if (sort === 'popular') diff = (b.viewCount ?? 0) - (a.viewCount ?? 0);
+      if (sort === 'popular') diff = (a.popularRank ?? 0) - (b.popularRank ?? 0);
       else if (sort === 'new') diff = b.publishedAt.localeCompare(a.publishedAt);
       else diff = b.updatedAt.localeCompare(a.updatedAt);
       return diff !== 0 ? diff : a.id.localeCompare(b.id);
     });
   }, [projects, filter, tagFilter, searchInput, sort]);
-
-  // CSS の columns は縦に流し込むので、おすすめの上位が 1 列目に固まる。
-  // 先頭から順に一番短い列へ置いて、上の段に上位が横並びになるようにする
-  const columnCount = useColumnCount();
-  const columns = useMemo(() => {
-    const lists: { project: Project; i: number }[][] = Array.from({ length: columnCount }, () => []);
-    const heights = new Array<number>(columnCount).fill(0);
-    visible.forEach((project, i) => {
-      const shortest = heights.indexOf(Math.min(...heights));
-      lists[shortest].push({ project, i });
-      heights[shortest] += CARD_TEXT_HEIGHT + CARD_IMAGE_HEIGHT[project.size || 'medium'];
-    });
-    return lists;
-  }, [visible, columnCount]);
 
   const hasFilters = filter !== 'all' || !!tagFilter || !!searchInput;
   // 検索と絞り込みは畳んでおく。条件付きの URL で来たときは、何が効いているか見えるよう開く
@@ -384,18 +351,13 @@ export default function AppsPage() {
             </button>
           </div>
         ) : (
-        <div className="mt-6 flex items-start gap-5 xl:gap-6">
-          {columns.map((column, c) => (
-          <div key={c} className="min-w-0 flex-1">
+        // 段も高さも全カードで揃える。大きさや位置がばらつくと、目の置き場が無くなる
+        <div className="mt-6 grid gap-5 sm:auto-rows-fr sm:grid-cols-2 lg:grid-cols-3 xl:gap-6">
           <AnimatePresence mode="popLayout">
-            {column.map(({ project, i }) => {
+            {visible.map((project, i) => {
               const status = statusLabel[project.status];
               const isComingSoon = project.status === 'coming-soon';
-              const size = project.size || 'medium';
-              const isLarge = size === 'large';
-              const isSmall = size === 'small';
-              // 画像は 1 枚だけ、カードの下端に敷いてフェードで溶かす。小さいカードには置かない
-              const shot = isSmall ? undefined : project.cover ?? firstImage(project.screenshots);
+              const shot = project.cover ?? firstImage(project.screenshots);
               const isNew = daysSince(project.updatedAt) <= NEW_BADGE_DAYS;
 
               return (
@@ -406,19 +368,15 @@ export default function AppsPage() {
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.9 }}
                   transition={{ duration: 0.3, delay: i * 0.05 }}
-                  className="mb-5 break-inside-avoid"
                 >
                   <Link
                     to={`/apps/${project.id}`}
-                    className={`group relative block overflow-hidden rounded-2xl backdrop-blur-md transition-all hover:bg-[#12141a]/85 ${
+                    className={`group relative flex h-full flex-col overflow-hidden rounded-2xl backdrop-blur-md transition-all hover:bg-[#12141a]/85 ${
                       isComingSoon
                         ? 'border border-dashed border-blue-400/30 bg-[#0b0c10]/75 hover:border-blue-400/50'
                         : 'border border-white/[0.12] bg-[#0b0c10]/75 hover:border-white/30'
                     } p-6 xl:p-8`}
                   >
-                    {/* 余白・アイコン・文字の大きさは全サイズで揃える。
-                        サイズの差は、下に敷く画像の有無と高さ、large の題名だけでつける */}
-
                     {/* Row 1: status。左に寄せ、右は空けてゆとりにする */}
                     <span className="mb-3 flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wider" style={{ color: status.color }}>
                       <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ background: status.color }} />
@@ -441,7 +399,7 @@ export default function AppsPage() {
 
                     {/* Row 3: title + NEW + hover arrow */}
                     <div className="mb-1.5 flex items-center gap-2">
-                      <h2 className={`min-w-0 font-bold text-white/90 transition-colors group-hover:text-white ${isLarge ? 'text-2xl xl:text-3xl' : 'text-xl xl:text-2xl'}`}>
+                      <h2 className="min-w-0 text-xl font-bold text-white/90 transition-colors group-hover:text-white xl:text-2xl">
                         {project.title}
                       </h2>
                       {isNew && (
@@ -457,24 +415,37 @@ export default function AppsPage() {
                       {project.subtitle}
                     </p>
 
-                    {/* Row 5: tags。1 行に入るぶんだけ出し、残りは +N にまとめる */}
-                    <TagLine tags={project.tags} />
-
-                    {/* 下端のスクショ。上をフェードさせて、文字の領域から地続きに見せる */}
-                    {shot && (
-                      <div
-                        className={`pointer-events-none relative -mx-6 -mb-6 mt-4 overflow-hidden xl:-mx-8 xl:-mb-8 ${isLarge ? 'h-48 xl:h-64' : 'h-36 xl:h-48'}`}
-                        style={{
-                          maskImage: 'linear-gradient(to bottom, transparent, black 40%)',
-                          WebkitMaskImage: 'linear-gradient(to bottom, transparent, black 40%)',
-                        }}
-                      >
+                    {/* Row 5: tags + 小さいスクショ。スクショは色と明るさを抑え、どのカードでも右下の同じ所に置く。
+                        ホバー中は下の大きいスクショに場所を譲る */}
+                    <div
+                      className={`mt-auto flex h-18 items-end gap-4 transition-opacity duration-300 xl:h-21 ${
+                        shot ? 'group-hover:opacity-0 group-focus-visible:opacity-0' : ''
+                      }`}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <TagLine tags={project.tags} />
+                      </div>
+                      {shot && (
                         <img
                           src={shot}
                           alt=""
-                          className="h-full w-full object-cover object-top opacity-60 transition-all duration-500 group-hover:scale-[1.03] group-hover:opacity-90"
+                          className="aspect-[16/10] h-full shrink-0 rounded-lg border border-white/10 object-cover object-top opacity-50 saturate-50"
                           loading="lazy"
                         />
+                      )}
+                    </div>
+
+                    {/* ホバー(とキーボードのフォーカス)のときだけ出す大きいスクショ。高さは Row 5 と余白のぶんで、
+                        説明文には被せない。カードの寸法も変えないので、周りは動かない */}
+                    {shot && (
+                      <div
+                        className="pointer-events-none absolute inset-x-0 bottom-0 h-28 opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100 xl:h-33"
+                        style={{
+                          maskImage: 'linear-gradient(to bottom, transparent, black 25%)',
+                          WebkitMaskImage: 'linear-gradient(to bottom, transparent, black 25%)',
+                        }}
+                      >
+                        <img src={shot} alt="" className="h-full w-full object-cover object-top opacity-90" loading="lazy" />
                       </div>
                     )}
                   </Link>
@@ -482,8 +453,6 @@ export default function AppsPage() {
               );
             })}
           </AnimatePresence>
-          </div>
-          ))}
         </div>
         )}
       </div>

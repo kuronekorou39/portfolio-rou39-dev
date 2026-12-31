@@ -158,12 +158,17 @@ export async function incrementPageView(projectId: string): Promise<void> {
   });
 }
 
-export async function fetchPageView(
-  projectId: string,
-): Promise<{ projectId: string; count: number; downloadCount: number }> {
-  return request<{ projectId: string; count: number; downloadCount: number }>(
-    `/page-views/${projectId}`,
-  );
+export interface PageViewStats {
+  projectId: string;
+  count: number;
+  downloadCount: number;
+}
+
+/** 管理者だけが見られる。それ以外のログインでは 403 になる */
+export async function fetchPageView(projectId: string, token: string): Promise<PageViewStats> {
+  return request<PageViewStats>(`/page-views/${projectId}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
 }
 
 // Contributions (GitHub grass)

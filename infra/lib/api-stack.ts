@@ -24,6 +24,8 @@ interface ApiStackProps extends cdk.StackProps {
   assetsBucket: s3.Bucket;
   userPool: cognito.UserPool;
   githubTokenSecret: secretsmanager.ISecret;
+  /** 閲覧数・DL 数を見られる Cognito ユーザーの sub */
+  adminUserIds: string[];
 }
 
 export class ApiStack extends cdk.Stack {
@@ -133,7 +135,7 @@ export class ApiStack extends cdk.Stack {
       runtime: LAMBDA_RUNTIME,
       entry: path.join(__dirname, '../../backend/src/handlers/page-views.ts'),
       handler: 'handler',
-      environment: commonEnv,
+      environment: { ...commonEnv, ADMIN_USER_IDS: props.adminUserIds.join(',') },
       bundling: bundlingOptions,
     });
     props.pageViewsTable.grantReadWriteData(pageViewsFn);
@@ -141,7 +143,11 @@ export class ApiStack extends cdk.Stack {
     const pageViews = this.api.root.addResource('page-views');
     const pageViewsByProject = pageViews.addResource('{projectId}');
     pageViewsByProject.addMethod('POST', new apigateway.LambdaIntegration(pageViewsFn));
-    pageViewsByProject.addMethod('GET', new apigateway.LambdaIntegration(pageViewsFn));
+    // 数を見られるのは管理者だけ。ログインの確認はここ、管理者かどうかの確認は Lambda で行う
+    pageViewsByProject.addMethod('GET', new apigateway.LambdaIntegration(pageViewsFn), {
+      authorizer,
+      authorizationType: apigateway.AuthorizationType.COGNITO,
+    });
 
     // --- Interests API ---
     const interestsFn = new nodejs.NodejsFunction(this, 'InterestsFunction', {

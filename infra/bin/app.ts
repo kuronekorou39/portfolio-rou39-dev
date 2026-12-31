@@ -41,6 +41,9 @@ const NOTES_SUBDOMAIN = `notes.${DOMAIN_NAME}`;
 // notes 専用の Cognito 認証ドメイン(uraneko と同じく1階層必須)
 const NOTES_AUTH_DOMAIN = `notes-auth.${DOMAIN_NAME}`;
 const HOSTED_ZONE_ID = 'Z064847133X63Y56L8D3W';
+// rou39.com の管理者(Cognito の sub)。アプリの閲覧数・DL 数を見られる。
+// sub はレビューの API にも出ている公開の値で、これを知っていてもログインはできない
+const ADMIN_USER_IDS = ['37e4fa18-2031-70ec-c36c-6993bd727876'];
 
 const env = {
   account: process.env.CDK_DEFAULT_ACCOUNT,
@@ -118,6 +121,7 @@ const api = new ApiStack(app, 'PortfolioApi', {
   assetsBucket: storage.assetsBucket,
   userPool: auth.userPool,
   githubTokenSecret: portfolioSecrets.githubToken,
+  adminUserIds: ADMIN_USER_IDS,
 });
 
 // Frontend with custom domain

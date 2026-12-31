@@ -37,7 +37,7 @@ export interface Project {
   platform: string[];
   icon: string;
   screenshots: string[];
-  /** 一覧のカードの下端に敷く画像。無ければ screenshots の先頭を使う */
+  /** 一覧のカードに出す画像。無ければ screenshots の最初の静止画を使う(動画しか無いアプリでは要指定) */
   cover?: string;
   links: ProjectLinks;
   downloads?: DownloadEntry[];
@@ -50,9 +50,13 @@ export interface Project {
   size: ProjectSize;
   publishedAt: string;
   updatedAt: string;
-  /** GET /projects が埋め込む集計値。単体取得 (GET /projects/{id}) には含まれない */
+  /** 閲覧数と DL 数を誰にでも見せるか。未指定なら出さず、管理者だけが見られる */
+  showStats?: boolean;
+  /** API が埋め込む集計値。showStats のアプリにだけ入る */
   viewCount?: number;
   downloadCount?: number;
+  /** GET /projects が埋め込む閲覧数の順位(1 が最多)。「人気順」に使う */
+  popularRank?: number;
 }
 
 export interface Review {

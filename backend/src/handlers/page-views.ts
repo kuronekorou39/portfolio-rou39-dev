@@ -1,7 +1,8 @@
 import type { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
 import { UpdateCommand, GetCommand } from '@aws-sdk/lib-dynamodb';
 import { docClient } from '../lib/dynamo';
-import { ok, badRequest, serverError } from '../lib/response';
+import { isAdmin } from '../lib/admin';
+import { ok, badRequest, forbidden, serverError } from '../lib/response';
 
 const TABLE = process.env.PAGE_VIEWS_TABLE!;
 
@@ -24,8 +25,9 @@ export async function handler(event: APIGatewayProxyEvent): Promise<APIGatewayPr
       return ok({ message: 'Counted' });
     }
 
-    // GET /page-views/{projectId} — get view count
+    // GET /page-views/{projectId} — 閲覧数と DL 数。管理者だけが見られる
     if (event.httpMethod === 'GET') {
+      if (!isAdmin(event)) return forbidden();
       const result = await docClient.send(
         new GetCommand({ TableName: TABLE, Key: { projectId } })
       );

@@ -5,6 +5,7 @@ import Markdown from 'react-markdown';
 import { categoryEmoji, isVideo, kindLabel, statusLabel } from '@/data/mockProjects';
 import { fetchProject, fetchReviews, createReview, updateReview, deleteReview, incrementPageView, fetchPageView, fetchInterest, addInterest, removeInterest, fetchComments, createComment, deleteComment, fetchReplies, createReply } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
+import type { PageViewStats } from '@/lib/api';
 import { getAvatarEmoji } from '@/lib/avatars';
 import type { Project, Review, Comment as ProjectComment } from '../../../shared/src/types';
 import PageBackground from '@/components/PageBackground';
@@ -247,8 +248,8 @@ export default function AppDetailPage() {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
-  const [viewCount, setViewCount] = useState<number>(0);
-  const [downloadCount, setDownloadCount] = useState<number>(0);
+  // 管理者でログインしているときだけ入る。どのアプリの数かは projectId で見分ける
+  const [adminStats, setAdminStats] = useState<PageViewStats | null>(null);
 
   // Review form state
   const [newRating, setNewRating] = useState(0);
@@ -314,13 +315,13 @@ export default function AppDetailPage() {
       .catch(() => setNotFound(true))
       .finally(() => setLoading(false));
     incrementPageView(id).catch(console.error);
-    fetchPageView(id)
-      .then((data) => {
-        setViewCount(data.count);
-        setDownloadCount(data.downloadCount);
-      })
-      .catch(console.error);
   }, [id, reloadReviews, reloadComments, reloadInterest]);
+
+  // 閲覧数と DL 数は管理者にだけ返る。ほかのログインでは 403 になるので、そのときは何も出さない
+  useEffect(() => {
+    if (!id || !token) return;
+    fetchPageView(id, token).then(setAdminStats).catch(() => {});
+  }, [id, token]);
 
   const handleSubmitReview = async () => {
     if (!id || !token || newRating === 0 || !newContent.trim()) return;
@@ -521,6 +522,13 @@ export default function AppDetailPage() {
     : 0;
 
   const myReview = user ? reviews.find((r) => r.userId === user.userId) : null;
+
+  // 数を出すのは、公開すると決めたアプリ(showStats)か、管理者が見ているときだけ
+  const stats = token && adminStats?.projectId === project.id
+    ? { views: adminStats.count, downloads: adminStats.downloadCount }
+    : project.viewCount !== undefined
+      ? { views: project.viewCount, downloads: project.downloadCount ?? 0 }
+      : null;
 
   const isComingSoon = project.status === 'coming-soon';
   // Android は MobileAppButtons が出すので、残りだけを Download ボタンに回す
@@ -798,13 +806,13 @@ export default function AppDetailPage() {
                 transition={{ duration: 0.2 }}
               >
             {currentTab === 'about' && (
-              <div className="selectable md-content">
+              <div className="selectable md-content app-text">
                 <Markdown>{project.description}</Markdown>
               </div>
             )}
 
             {currentTab === 'howto' && (
-              <div className="selectable md-content">
+              <div className="selectable md-content app-text">
                 <Markdown>{project.howToUse}</Markdown>
               </div>
             )}
@@ -1014,12 +1022,16 @@ export default function AppDetailPage() {
               <div>
                 {/* Review summary */}
                 <div className="mb-8 flex items-center gap-6 rounded-xl border-l-2 border-blue-400/30 bg-white/[0.04] p-4 sm:p-6">
-                  <div className="text-center">
-                    <div className="text-4xl font-black">{avgRating.toFixed(1)}</div>
-                    <StarRating rating={avgRating} />
-                    <div className="mt-1 text-xs text-white/45">{reviews.length} reviews</div>
-                  </div>
-                  <div className="h-16 w-px bg-white/[0.06]" />
+                  {reviews.length > 0 && (
+                    <>
+                      <div className="text-center">
+                        <div className="text-4xl font-black">{avgRating.toFixed(1)}</div>
+                        <StarRating rating={avgRating} />
+                        <div className="mt-1 text-xs text-white/45">{reviews.length} reviews</div>
+                      </div>
+                      <div className="h-16 w-px bg-white/[0.06]" />
+                    </>
+                  )}
                   {/* Review form or login prompt */}
                   <div className="flex-1">
                     {user && token ? (
@@ -1196,17 +1208,24 @@ export default function AppDetailPage() {
                     </dd>
                   </div>
                   <div className="flex items-center justify-between">
-                    <dt className="text-white/55">閲覧</dt>
-                    <dd className="tabular-nums text-white/85">{viewCount.toLocaleString()}</dd>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <dt className="text-white/55">ダウンロード</dt>
-                    <dd className="tabular-nums text-white/85">{downloadCount > 0 ? downloadCount.toLocaleString() : '-'}</dd>
-                  </div>
-                  <div className="flex items-center justify-between">
                     <dt className="text-white/55">更新</dt>
                     <dd className="tabular-nums text-white/85">{project.updatedAt}</dd>
                   </div>
+                  {stats && (
+                    <>
+                      <div className="flex items-center justify-between">
+                        <dt className="text-white/55">閲覧</dt>
+                        <dd className="tabular-nums text-white/85">{stats.views.toLocaleString()}</dd>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <dt className="text-white/55">ダウンロード</dt>
+                        <dd className="tabular-nums text-white/85">{stats.downloads.toLocaleString()}</dd>
+                      </div>
+                      {!project.showStats && (
+                        <p className="text-right text-[11px] text-white/45">🔒 閲覧とダウンロードは管理者だけに表示</p>
+                      )}
+                    </>
+                  )}
                 </dl>
               </div>
 

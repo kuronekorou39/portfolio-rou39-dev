@@ -1,7 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import thumbnail from '@/assets/april-fools-thumbnail.png';
-import { fetchPageView } from '@/lib/api';
+
+// 騙された人数。もう数えていないので、最終の人数をそのまま出す
+const VICTIM_COUNT = 313;
 
 // Pink-themed confetti for pig theme
 function Confetti() {
@@ -97,15 +99,6 @@ export default function AprilFoolsPage() {
   const [bufferPercent, setBufferPercent] = useState(0);
   const [glitchIntensity, setGlitchIntensity] = useState(0);
   const [glitchTick, setGlitchTick] = useState(0);
-  const [victimCount, setVictimCount] = useState<number | null>(null);
-
-  // Fetch final victim count (no longer incrementing)
-  useEffect(() => {
-    if (phase !== 'loading' || victimCount !== null) return;
-    fetchPageView('april-fools')
-      .then((data) => setVictimCount(data.count))
-      .catch(() => setVictimCount(309));
-  }, [phase, victimCount]);
 
   // Tab title sync
   useEffect(() => {
@@ -470,7 +463,7 @@ export default function AprilFoolsPage() {
             >
               <p className="text-center text-sm text-white/50">
                 <span className="text-lg font-bold text-pink-400">
-                  {victimCount ?? '...'}
+                  {VICTIM_COUNT}
                 </span>
                 人が騙されました
               </p>
