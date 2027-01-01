@@ -65,7 +65,7 @@ export class FrontendStack extends cdk.Stack {
     });
 
     // CloudFront Function to serve OGP HTML for social media crawlers.
-    // あわせて、3D モデルの静的ページ(frontend/public/models/<モデル>/ と、その下の版 v1/ v2/ …)を開けるようにする。
+    // あわせて、3D モデルの静的ページ(frontend/public/models/<モデル>/ と、その下の版 v1/ v2/ … や、別の見せ方のページ omikuji/ など)を開けるようにする。
     // S3 は / で終わる URL に index.html を補わず、SPA の index.html が返ってしまうため、ここで補う。
     // 末尾の / が無いとページ内の相対パスがずれるので、付けた URL へ送り直す
     const ogpRewriteFn = new cloudfront.Function(this, 'OgpRewriteFunction', {
@@ -74,7 +74,7 @@ export class FrontendStack extends cdk.Stack {
           var request = event.request;
           var ua = request.headers['user-agent'] ? request.headers['user-agent'].value : '';
           var uri = request.uri;
-          if (/^\\/models\\/[a-z0-9-]+(\\/v[0-9.]+)?\\/?$/.test(uri)) {
+          if (/^\\/models\\/[a-z0-9-]+(\\/(v[0-9.]+|[a-z0-9-]+))?\\/?$/.test(uri)) {
             if (uri.charAt(uri.length - 1) !== '/') {
               return { statusCode: 301, statusDescription: 'Moved Permanently', headers: { location: { value: uri + '/' } } };
             }
