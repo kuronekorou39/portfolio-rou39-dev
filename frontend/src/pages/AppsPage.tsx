@@ -1,11 +1,12 @@
 import { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { kindLabel, categoryEmoji, statusLabel, firstImage } from '@/data/mockProjects';
+import { kindLabel, categoryEmoji, firstImage } from '@/data/mockProjects';
 import { fetchProjects } from '@/lib/api';
 import { compareRecommended, compareStatus } from '@/lib/projectOrder';
 import type { Project, ProjectCategory } from '../../../shared/src/types';
 import PageBackground from '@/components/PageBackground';
+import StatusBadge from '@/components/StatusBadge';
 
 const categories: { key: 'all' | ProjectCategory; label: string }[] = [
   { key: 'all', label: 'All' },
@@ -68,8 +69,8 @@ function TagLine({ tags }: { tags: string[] }) {
     return () => observer.disconnect();
   }, [tags]);
 
-  const chip = 'shrink-0 whitespace-nowrap rounded-full border border-white/[0.12] px-2.5 py-0.5 text-[11px] text-white/50 xl:text-xs';
-  const more = 'shrink-0 whitespace-nowrap px-1 text-[11px] text-white/40 xl:text-xs';
+  const chip = 'shrink-0 whitespace-nowrap rounded-full border border-white/[0.12] px-2.5 py-0.5 text-[11px] text-white/65 xl:text-xs';
+  const more = 'shrink-0 whitespace-nowrap px-1 text-[11px] text-white/60 xl:text-xs';
   const rest = tags.length - shown;
 
   return (
@@ -184,7 +185,7 @@ export default function AppsPage() {
 
   return (
     <div className="relative isolate min-h-screen bg-[#060608] text-white">
-      <PageBackground />
+      <PageBackground width="max-w-6xl 2xl:max-w-7xl" />
       <div className="mx-auto max-w-6xl px-6 py-20 2xl:max-w-7xl">
         {/* Header */}
         <motion.div
@@ -195,7 +196,7 @@ export default function AppsPage() {
           <h1 className="mb-3 text-5xl font-black tracking-tight md:text-6xl">
             Apps
           </h1>
-          <p className="mb-10 text-lg text-white/30">
+          <p className="mb-10 text-lg text-white/65">
             開発したアプリケーション一覧
           </p>
         </motion.div>
@@ -219,11 +220,11 @@ export default function AppsPage() {
             検索・絞り込み
             <span className={`transition-transform ${filtersOpen ? 'rotate-180' : ''}`} aria-hidden>▾</span>
           </button>
-          <span className="text-xs text-white/40">{visible.length} 件</span>
+          <span className="text-xs text-white/60">{visible.length} 件</span>
           {hasFilters && (
             <button
               onClick={clearFilters}
-              className="text-xs text-white/45 underline underline-offset-4 transition-colors hover:text-white/80"
+              className="text-xs text-white/65 underline underline-offset-4 transition-colors hover:text-white/80"
             >
               条件をクリア
             </button>
@@ -251,7 +252,7 @@ export default function AppsPage() {
         >
           <div className="relative min-w-[240px] flex-1">
             <svg
-              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-white/20"
+              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-white/50"
               xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
               fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
             >
@@ -262,7 +263,7 @@ export default function AppsPage() {
               value={searchInput}
               onChange={(e) => handleSearch(e.target.value)}
               placeholder="アプリ名・技術で検索"
-              className="w-full rounded-full border border-white/[0.08] bg-white/[0.02] py-2 pl-11 pr-4 text-sm text-white placeholder:text-white/20 transition-colors focus:border-white/25 focus:outline-none"
+              className="w-full rounded-full border border-white/[0.08] bg-white/[0.02] py-2 pl-11 pr-4 text-sm text-white placeholder:text-white/50 transition-colors focus:border-white/25 focus:outline-none"
             />
           </div>
           <div className="flex gap-1.5">
@@ -273,7 +274,7 @@ export default function AppsPage() {
                 className={`rounded-full px-4 py-2 text-xs font-medium transition-all ${
                   sort === s.key
                     ? 'bg-white/15 text-white'
-                    : 'border border-white/[0.12] text-white/50 hover:border-white/30 hover:text-white/80'
+                    : 'border border-white/[0.12] text-white/65 hover:border-white/30 hover:text-white/80'
                 }`}
               >
                 {s.label}
@@ -297,7 +298,7 @@ export default function AppsPage() {
               className={`rounded-full px-5 py-2 text-sm font-medium transition-all ${
                 filter === cat.key
                   ? 'bg-white text-black'
-                  : 'border border-white/15 text-white/55 hover:border-white/40 hover:text-white/85'
+                  : 'border border-white/15 text-white/70 hover:border-white/40 hover:text-white/85'
               }`}
             >
               {cat.label}
@@ -313,7 +314,7 @@ export default function AppsPage() {
           exit={{ opacity: 0, y: 10 }}
           transition={{ delay: 0.1 }}
         >
-          <span className="mr-1 text-xs text-white/40">Tech:</span>
+          <span className="mr-1 text-xs text-white/60">Tech:</span>
           {techTags.map((tag) => (
             <button
               key={tag}
@@ -321,7 +322,7 @@ export default function AppsPage() {
               className={`rounded-full px-3 py-1 text-xs font-medium transition-all ${
                 tagFilter === tag
                   ? 'bg-white/15 text-white'
-                  : 'border border-white/[0.12] text-white/50 hover:border-white/30 hover:text-white/80'
+                  : 'border border-white/[0.12] text-white/65 hover:border-white/30 hover:text-white/80'
               }`}
             >
               {tag}
@@ -339,10 +340,10 @@ export default function AppsPage() {
             <div className="h-8 w-8 animate-spin rounded-full border-2 border-white/20 border-t-white/60" />
           </div>
         ) : projects.length === 0 ? (
-          <p className="py-20 text-center text-white/40">準備中</p>
+          <p className="py-20 text-center text-white/60">準備中</p>
         ) : visible.length === 0 ? (
           <div className="py-20 text-center">
-            <p className="text-white/40">条件に合うアプリがありません</p>
+            <p className="text-white/60">条件に合うアプリがありません</p>
             <button
               onClick={clearFilters}
               className="mt-4 rounded-full border border-white/15 px-5 py-2 text-sm text-white/60 transition-colors hover:border-white/40 hover:text-white"
@@ -355,7 +356,6 @@ export default function AppsPage() {
         <div className="mt-6 grid gap-5 sm:auto-rows-fr sm:grid-cols-2 lg:grid-cols-3 xl:gap-6">
           <AnimatePresence mode="popLayout">
             {visible.map((project, i) => {
-              const status = statusLabel[project.status];
               const isComingSoon = project.status === 'coming-soon';
               const shot = project.cover ?? firstImage(project.screenshots);
               const isNew = daysSince(project.updatedAt) <= NEW_BADGE_DAYS;
@@ -377,13 +377,7 @@ export default function AppsPage() {
                         : 'border border-white/[0.12] bg-[#0b0c10]/75 hover:border-white/30'
                     } p-6 xl:p-8`}
                   >
-                    {/* Row 1: status。左に寄せ、右は空けてゆとりにする */}
-                    <span className="mb-3 flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wider" style={{ color: status.color }}>
-                      <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ background: status.color }} />
-                      {status.text}
-                    </span>
-
-                    {/* Row 2: icon + category。アイコンは元の角丸のまま見せる(丸く切らない) */}
+                    {/* Row 1: icon + category。アイコンは元の角丸のまま見せる(丸く切らない) */}
                     <div className="mb-4 flex min-w-0 items-center gap-2.5">
                       {project.icon ? (
                         <img src={project.icon} alt="" className="h-10 w-10 shrink-0 rounded-[22%] object-cover xl:h-12 xl:w-12" loading="lazy" />
@@ -392,30 +386,31 @@ export default function AppsPage() {
                           {categoryEmoji[project.category]}
                         </span>
                       )}
-                      <span className="truncate text-[11px] font-semibold tracking-[0.08em] text-white/55 xl:text-xs">
+                      <span className="truncate text-[11px] font-semibold tracking-[0.08em] text-white/65 xl:text-xs">
                         {kindLabel(project)}
                       </span>
                     </div>
 
-                    {/* Row 3: title + NEW + hover arrow */}
+                    {/* Row 2: title + 状態(公開中なら出さない) + NEW + hover arrow */}
                     <div className="mb-1.5 flex items-center gap-2">
                       <h2 className="min-w-0 text-xl font-bold text-white/90 transition-colors group-hover:text-white xl:text-2xl">
                         {project.title}
                       </h2>
+                      <StatusBadge status={project.status} />
                       {isNew && (
-                        <span className="shrink-0 rounded-full bg-emerald-400/15 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-emerald-300">
+                        <span className="shrink-0 rounded-full bg-emerald-400/15 px-2 py-0.5 text-[10px] font-bold uppercase leading-normal tracking-wider text-emerald-300">
                           New
                         </span>
                       )}
                       <span className="ml-auto shrink-0 text-white/0 transition-all group-hover:text-white/60">→</span>
                     </div>
 
-                    {/* Row 4: subtitle — 2行で打ち切り、カード間の高さの差を抑える */}
-                    <p className="mb-4 line-clamp-2 text-sm text-white/55 transition-colors group-hover:text-white/70 xl:text-base">
+                    {/* Row 3: subtitle — 2行で打ち切り、カード間の高さの差を抑える */}
+                    <p className="mb-4 line-clamp-2 text-sm text-white/75 transition-colors group-hover:text-white/85 xl:text-base">
                       {project.subtitle}
                     </p>
 
-                    {/* Row 5: tags + 小さいスクショ。スクショは色と明るさを抑え、どのカードでも右下の同じ所に置く。
+                    {/* Row 4: tags + 小さいスクショ。スクショは色と明るさを抑え、どのカードでも右下の同じ所に置く。
                         ホバー中は下の大きいスクショに場所を譲る */}
                     <div
                       className={`mt-auto flex h-18 items-end gap-4 transition-opacity duration-300 xl:h-21 ${
@@ -435,7 +430,7 @@ export default function AppsPage() {
                       )}
                     </div>
 
-                    {/* ホバー(とキーボードのフォーカス)のときだけ出す大きいスクショ。高さは Row 5 と余白のぶんで、
+                    {/* ホバー(とキーボードのフォーカス)のときだけ出す大きいスクショ。高さは Row 4 と余白のぶんで、
                         説明文には被せない。カードの寸法も変えないので、周りは動かない */}
                     {shot && (
                       <div

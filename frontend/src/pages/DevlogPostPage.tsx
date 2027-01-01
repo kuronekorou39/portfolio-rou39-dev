@@ -45,13 +45,13 @@ export default function DevlogPostPage() {
   if (state.status !== 'ready') {
     return (
       <div className="relative isolate min-h-screen bg-[#060608] text-white">
-        <PageBackground />
+        <PageBackground width="max-w-3xl" />
         <div className="mx-auto max-w-3xl px-6 py-32 text-center">
           {state.status === 'loading' ? (
             <div className="mx-auto h-5 w-5 animate-spin rounded-full border-2 border-white/10 border-t-white/50" />
           ) : (
             <>
-              <p className="mb-6 text-white/50">ログが見つかりません</p>
+              <p className="mb-6 text-white/65">ログが見つかりません</p>
               <Link to="/devlog" className="text-sm text-white/60 underline underline-offset-4 hover:text-white">
                 Devlog へ戻る
               </Link>
@@ -70,7 +70,7 @@ export default function DevlogPostPage() {
 
   return (
     <div className="relative isolate min-h-screen bg-[#060608] text-white">
-      <PageBackground />
+      <PageBackground width="max-w-3xl" />
       <article className="mx-auto max-w-3xl px-6 py-16">
         <Link to="/devlog" className="text-sm text-white/60 transition-colors hover:text-white">
           ← Devlog
@@ -92,7 +92,7 @@ export default function DevlogPostPage() {
                 >
                   {apps[id]?.icon && <img src={apps[id].icon} alt="" className="h-7 w-7 rounded-[22%] object-cover" />}
                   {apps[id]?.title ?? id}
-                  <span className="text-xs text-white/50">のログ</span>
+                  <span className="text-xs text-white/65">のログ</span>
                 </Link>
               ))}
             </div>
@@ -107,7 +107,7 @@ export default function DevlogPostPage() {
           <nav className="mt-16 grid gap-4 border-t border-white/10 pt-8 sm:grid-cols-2">
             {older ? (
               <Link to={`/devlog/${older.slug}`} className="group">
-                <span className="text-xs text-white/50">← 前のログ</span>
+                <span className="text-xs text-white/65">← 前のログ</span>
                 <span className="mt-1 block text-sm text-white/85 transition-colors group-hover:text-white">{older.title}</span>
               </Link>
             ) : (
@@ -115,7 +115,7 @@ export default function DevlogPostPage() {
             )}
             {newer && (
               <Link to={`/devlog/${newer.slug}`} className="group sm:text-right">
-                <span className="text-xs text-white/50">次のログ →</span>
+                <span className="text-xs text-white/65">次のログ →</span>
                 <span className="mt-1 block text-sm text-white/85 transition-colors group-hover:text-white">{newer.title}</span>
               </Link>
             )}

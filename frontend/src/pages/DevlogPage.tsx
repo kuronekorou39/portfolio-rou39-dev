@@ -118,7 +118,7 @@ function Activity({
         <div className="flex gap-[3px]" onMouseLeave={() => setHover(null)}>
           <div className="mr-1 flex flex-col gap-[3px] pt-[18px]">
             {WEEKDAY_LABELS.map((label, i) => (
-              <span key={i} className="h-[14px] text-[10px] leading-[14px] text-white/45">{label}</span>
+              <span key={i} className="h-[14px] text-[10px] leading-[14px] text-white/60">{label}</span>
             ))}
           </div>
           {calendar.map((week, w) => {
@@ -127,7 +127,7 @@ function Activity({
             return (
               <div key={week[0].date} className="flex w-[14px] flex-col gap-[3px]">
                 {/* ラベルは列幅より広い。折り返さず、隣の列の上にはみ出させる */}
-                <span className="h-[15px] whitespace-nowrap text-[10px] leading-[15px] text-white/45">
+                <span className="h-[15px] whitespace-nowrap text-[10px] leading-[15px] text-white/60">
                   {showMonth ? `${Number(month)}月` : ''}
                 </span>
                 {week.map((day) =>
@@ -162,7 +162,7 @@ function Activity({
               }`
             : '日を押すと、その日のログに絞る'}
         </p>
-        <div className="mt-1 flex items-center gap-1.5 text-[10px] text-white/45">
+        <div className="mt-1 flex items-center gap-1.5 text-[10px] text-white/60">
           少
           {[0, 1, 2, 3].map((n) => (
             <span key={n} className="h-[10px] w-[10px] rounded-[2px]" style={{ background: cellColor(n) }} />
@@ -287,7 +287,7 @@ export default function DevlogPage() {
 
   return (
     <div className="relative isolate min-h-screen bg-[#060608] text-white">
-      <PageBackground />
+      <PageBackground width="max-w-3xl xl:max-w-6xl" />
       <div className="mx-auto max-w-3xl px-5 py-20 sm:px-6 xl:max-w-6xl">
         <h1 className="mb-3 text-5xl font-black tracking-tight md:text-6xl">Devlog</h1>
         <p className="mb-10 text-lg text-white/60">開発の記録</p>

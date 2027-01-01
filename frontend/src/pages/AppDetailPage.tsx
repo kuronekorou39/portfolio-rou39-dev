@@ -2,13 +2,14 @@ import { useState, useEffect, useCallback } from 'react';
 import { useParams, Link, useOutletContext } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import Markdown from 'react-markdown';
-import { categoryEmoji, isVideo, kindLabel, statusLabel } from '@/data/mockProjects';
+import { categoryEmoji, isVideo, kindLabel } from '@/data/mockProjects';
 import { fetchProject, fetchReviews, createReview, updateReview, deleteReview, incrementPageView, fetchPageView, fetchInterest, addInterest, removeInterest, fetchComments, createComment, deleteComment, fetchReplies, createReply } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import type { PageViewStats } from '@/lib/api';
 import { getAvatarEmoji } from '@/lib/avatars';
 import type { Project, Review, Comment as ProjectComment } from '../../../shared/src/types';
 import PageBackground from '@/components/PageBackground';
+import StatusBadge from '@/components/StatusBadge';
 
 type Tab = 'about' | 'howto' | 'reviews' | 'feedback';
 
@@ -516,7 +517,6 @@ export default function AppDetailPage() {
     );
   }
 
-  const status = statusLabel[project.status];
   const avgRating = reviews.length > 0
     ? reviews.reduce((acc, r) => acc + r.rating, 0) / reviews.length
     : 0;
@@ -599,14 +599,11 @@ export default function AppDetailPage() {
               </span>
             )}
             <div className="min-w-0">
-              <div className="mb-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                <span className="inline-flex items-center gap-1.5 font-medium" style={{ color: status.color }}>
-                  <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ background: status.color }} />
-                  {status.text}
-                </span>
-                <span className="font-semibold tracking-[0.08em] text-white/60">{kindLabel(project)}</span>
+              <p className="mb-1.5 text-xs font-semibold tracking-[0.08em] text-white/65">{kindLabel(project)}</p>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <h1 className="text-3xl font-black tracking-tight sm:text-4xl">{project.title}</h1>
+                <StatusBadge status={project.status} />
               </div>
-              <h1 className="text-3xl font-black tracking-tight sm:text-4xl">{project.title}</h1>
               <p className="mt-1 text-sm text-white/70 sm:text-base">{project.subtitle}</p>
             </div>
           </div>
@@ -835,7 +832,7 @@ export default function AppDetailPage() {
                         className="w-full resize-none rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-sm text-white/70 placeholder-white/35 outline-none transition-colors focus:border-white/20"
                       />
                       <div className="flex items-center justify-between">
-                        <span className="text-xs text-white/45">{newComment.length}/500</span>
+                        <span className="text-xs text-white/60">{newComment.length}/500</span>
                         <button
                           onClick={handleSubmitComment}
                           disabled={commentSubmitting || !newComment.trim()}
@@ -858,7 +855,7 @@ export default function AppDetailPage() {
                 {/* Comment list */}
                 <div className="space-y-4">
                   {comments.length === 0 && (
-                    <p className="py-8 text-center text-sm text-white/45">
+                    <p className="py-8 text-center text-sm text-white/60">
                       まだフィードバックはありません。最初の一言を！
                     </p>
                   )}
@@ -897,7 +894,7 @@ export default function AppDetailPage() {
                                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                               </button>
                             )}
-                            <span className="text-xs text-white/40">{formatDateTime(comment.createdAt)}</span>
+                            <span className="text-xs text-white/60">{formatDateTime(comment.createdAt)}</span>
                           </div>
                         </div>
 
@@ -937,7 +934,7 @@ export default function AppDetailPage() {
 
                                 {/* Reply list */}
                                 {!isLoadingReplies && replies.length === 0 && (
-                                  <p className="py-3 text-xs text-white/45">まだ返信はありません</p>
+                                  <p className="py-3 text-xs text-white/60">まだ返信はありません</p>
                                 )}
                                 {!isLoadingReplies && replies.map((reply) => (
                                   <motion.div
@@ -963,7 +960,7 @@ export default function AppDetailPage() {
                                             <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                                           </button>
                                         )}
-                                        <span className="text-[10px] text-white/40">{formatDateTime(reply.createdAt)}</span>
+                                        <span className="text-[10px] text-white/60">{formatDateTime(reply.createdAt)}</span>
                                       </div>
                                     </div>
                                     <p className="whitespace-pre-wrap text-xs leading-relaxed text-white/65">
@@ -1027,7 +1024,7 @@ export default function AppDetailPage() {
                       <div className="text-center">
                         <div className="text-4xl font-black">{avgRating.toFixed(1)}</div>
                         <StarRating rating={avgRating} />
-                        <div className="mt-1 text-xs text-white/45">{reviews.length} reviews</div>
+                        <div className="mt-1 text-xs text-white/60">{reviews.length} reviews</div>
                       </div>
                       <div className="h-16 w-px bg-white/[0.06]" />
                     </>
@@ -1053,7 +1050,7 @@ export default function AppDetailPage() {
                             maxLength={500}
                             className="w-full resize-none rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-sm text-white/70 placeholder-white/35 outline-none transition-colors focus:border-white/20"
                           />
-                          <div className="text-right text-xs text-white/45">
+                          <div className="text-right text-xs text-white/60">
                             {newContent.length}/500
                           </div>
                           <button
@@ -1112,7 +1109,7 @@ export default function AppDetailPage() {
                               </button>
                             </>
                           )}
-                          <span className="text-xs text-white/40">{formatDateTime(review.createdAt)}</span>
+                          <span className="text-xs text-white/60">{formatDateTime(review.createdAt)}</span>
                         </div>
                       </div>
 
@@ -1126,7 +1123,7 @@ export default function AppDetailPage() {
                             maxLength={500}
                             className="w-full resize-none rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-sm text-white/70 placeholder-white/35 outline-none transition-colors focus:border-white/20"
                           />
-                          <div className="text-right text-xs text-white/45">
+                          <div className="text-right text-xs text-white/60">
                             {editContent.length}/500
                           </div>
                           <div className="flex gap-2">
@@ -1222,7 +1219,7 @@ export default function AppDetailPage() {
                         <dd className="tabular-nums text-white/85">{stats.downloads.toLocaleString()}</dd>
                       </div>
                       {!project.showStats && (
-                        <p className="text-right text-[11px] text-white/45">🔒 閲覧とダウンロードは管理者だけに表示</p>
+                        <p className="text-right text-[11px] text-white/60">🔒 閲覧とダウンロードは管理者だけに表示</p>
                       )}
                     </>
                   )}

@@ -243,7 +243,7 @@ export default function TimelinePage() {
             <div className="h-8 w-8 animate-spin rounded-full border-2 border-white/20 border-t-white/60" />
           </div>
         ) : rows.length === 0 || !activity ? (
-          <p className="py-20 text-center text-white/40">準備中</p>
+          <p className="py-20 text-center text-white/60">準備中</p>
         ) : (
           <>
             <div
@@ -280,7 +280,7 @@ export default function TimelinePage() {
                       {dates.map((date) => {
                         const dow = dayOfWeek(date);
                         const isToday = date === today;
-                        const tone = isToday ? 'text-[#0b0c10]' : dow === 0 ? 'text-red-300/70' : dow === 6 ? 'text-sky-300/70' : 'text-white/45';
+                        const tone = isToday ? 'text-[#0b0c10]' : dow === 0 ? 'text-red-300/70' : dow === 6 ? 'text-sky-300/70' : 'text-white/60';
                         return (
                           <div
                             key={date}
@@ -530,7 +530,7 @@ export default function TimelinePage() {
                 <span className="inline-block h-3 w-6 rounded-[3px]" style={{ background: `linear-gradient(to right, ${EDGE_COLOR}, transparent)` }} />
                 端の光: その先にも記録あり
               </span>
-              {activity.updatedAt && <span className="ml-auto text-white/35">{shortDate(activity.updatedAt)} 時点</span>}
+              {activity.updatedAt && <span className="ml-auto text-white/60">{shortDate(activity.updatedAt)} 時点</span>}
             </div>
 
             {pick && <DayPopover pick={pick} />}
@@ -560,7 +560,7 @@ function DayPopover({ pick }: { pick: Pick }) {
         {pick.project.icon && <img src={pick.project.icon} alt="" className="h-7 w-7 rounded-[22%] object-cover" />}
         <div className="min-w-0">
           <div className="truncate text-sm font-semibold text-white/90">{pick.project.title}</div>
-          <div className="text-xs text-white/50">
+          <div className="text-xs text-white/65">
             {pick.date.slice(0, 4)}/{shortDate(pick.date)}({weekday}){pick.count > 0 && ` · ${pick.count} コミット`}
           </div>
         </div>
@@ -587,7 +587,7 @@ function DayPopover({ pick }: { pick: Pick }) {
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-white/45">この日のログはまだありません</p>
+        <p className="text-sm text-white/60">この日のログはまだありません</p>
       )}
     </div>
   );
