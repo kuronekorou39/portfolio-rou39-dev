@@ -22,6 +22,7 @@ npm run status                      # ログにしていない作業日と、古
 npm run activity                    # タイムライン用に、公開中アプリの日ごとのコミット件数を集め直す
 npm run publish:devlog              # Devlog とタイムラインを手元から公開(GitHub を通さない)
 node scripts/seed/seed-projects.mjs # data/projects.json を DynamoDB へ反映
+npm run reviews                     # レビューの一覧。`-- delete <id...>` で運営側から消す(GitHub Actions 経由)
 ```
 
 `video/`(Remotion)はルートの workspaces に入れていない。触るときは `video/` 内で個別に `npm install`。

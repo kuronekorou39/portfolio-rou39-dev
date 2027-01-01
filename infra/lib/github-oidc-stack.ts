@@ -18,7 +18,7 @@ const CONTENT_PREFIXES = ['content/devlog', 'devlog', 'projects'];
  * ワークフロー実行時だけ有効な短命クレデンシャルに置き換える。
  *
  * 権限は「CDK bootstrap ロール群への AssumeRole」+「seed ステップの
- * DynamoDB PutItem」+「中身だけの経路の S3 同期と invalidate(置き場所を限定)」。
+ * DynamoDB PutItem」+「レビューの削除」+「中身だけの経路の S3 同期と invalidate(置き場所を限定)」。
  * それ以外のリソース操作権限は cdk-* ロール側にあり、このロール自体には持たせない。
  */
 export class GithubOidcStack extends cdk.Stack {
@@ -57,6 +57,16 @@ export class GithubOidcStack extends cdk.Stack {
         actions: ['dynamodb:PutItem'],
         resources: [
           `arn:aws:dynamodb:${this.region}:${this.account}:table/portfolio-projects`,
+        ],
+      }),
+    );
+
+    // delete-reviews.yml(scripts/reviews/reviews.mjs)用。一覧は公開 API から読むので、消す権限だけでよい
+    role.addToPolicy(
+      new iam.PolicyStatement({
+        actions: ['dynamodb:DeleteItem'],
+        resources: [
+          `arn:aws:dynamodb:${this.region}:${this.account}:table/portfolio-reviews`,
         ],
       }),
     );

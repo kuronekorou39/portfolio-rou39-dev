@@ -1,0 +1,42 @@
+name: Delete reviews
+
+# レビューを運営側から消す。手で起動したときだけ動く。
+# 手元からは `npm run reviews -- delete <id...>` で呼ぶ(scripts/reviews/reviews.mjs)
+on:
+  workflow_dispatch:
+    inputs:
+      reviews:
+        description: '消すレビュー。「アプリの id/レビューの id」を空白区切りで'
+        required: true
+        type: string
+
+jobs:
+  delete:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      # 削除スクリプトが backend の AWS SDK を使う
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::234080517105:role/github-actions-deploy
+          aws-region: ap-northeast-1
+
+      # 入力は env で渡す(run に直接埋めると、書いた文字がコマンドとして動いてしまう)
+      - name: Delete reviews
+        run: node scripts/reviews/reviews.mjs apply "$REVIEWS"
+        env:
+          REVIEWS: ${{ inputs.reviews }}

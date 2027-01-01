@@ -19,7 +19,8 @@
     "deploy:infra": "npm run deploy --workspace=infra",
     "publish:devlog": "node scripts/content/publish-devlog.mjs",
     "status": "node scripts/content/status.mjs",
-    "activity": "node scripts/content/update-activity.mjs"
+    "activity": "node scripts/content/update-activity.mjs",
+    "reviews": "node scripts/reviews/reviews.mjs"
   },
   "allowScripts": {
     "esbuild": true

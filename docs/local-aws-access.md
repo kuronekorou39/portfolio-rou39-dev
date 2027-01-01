@@ -56,6 +56,8 @@ notes は機密を置く前提の product なので、ノートPCの侵害が即
 
 - **ローカルからの `cdk deploy`**。通常デプロイは CI(OIDC)が行う。緊急時は root で
 - `aws iam` の変更系、その他の管理操作。調査用の Get/List は残してある
+- **レビュー(`portfolio-reviews`)の読み書き**。運営側から消すときは GitHub Actions に頼む:
+  `npm run reviews` で一覧、`npm run reviews -- delete <id...>` で削除(サイトへのログインは不要)
 
 必要になったら、このポリシーに足すか、root で一時的に対応する。
 **ローカルツールを増やして新しいリソースに触るときは、このポリシーの更新を忘れないこと。**
