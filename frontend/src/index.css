@@ -171,7 +171,8 @@ body {
 .app-text blockquote li:last-child {
   margin-bottom: 0;
 }
-.app-text a {
+.app-text a,
+.md-content a {
   color: #93c5fd;
   text-decoration: underline;
   text-underline-offset: 3px;

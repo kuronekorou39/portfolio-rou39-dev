@@ -1,12 +1,12 @@
 name: Delete reviews
 
-# レビューを運営側から消す。手で起動したときだけ動く。
+# レビューとコメントを運営側から消す。手で起動したときだけ動く。
 # 手元からは `npm run reviews -- delete <id...>` で呼ぶ(scripts/reviews/reviews.mjs)
 on:
   workflow_dispatch:
     inputs:
-      reviews:
-        description: '消すレビュー。「アプリの id/レビューの id」を空白区切りで'
+      targets:
+        description: '消すもの。「review か comment/アプリの id/id」を空白区切りで'
         required: true
         type: string
 
@@ -36,7 +36,7 @@ jobs:
           aws-region: ap-northeast-1
 
       # 入力は env で渡す(run に直接埋めると、書いた文字がコマンドとして動いてしまう)
-      - name: Delete reviews
-        run: node scripts/reviews/reviews.mjs apply "$REVIEWS"
+      - name: Delete reviews and comments
+        run: node scripts/reviews/reviews.mjs apply "$TARGETS"
         env:
-          REVIEWS: ${{ inputs.reviews }}
+          TARGETS: ${{ inputs.targets }}
