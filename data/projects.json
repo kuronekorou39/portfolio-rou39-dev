@@ -19,6 +19,7 @@
       "iOS"
     ],
     "icon": "/projects/omniverse/icon.png",
+    "cover": "/projects/omniverse/cover.webp",
     "screenshots": [
       "/projects/omniverse/promo.mp4",
       "/projects/omniverse/snapshot-accounts.png",
@@ -916,7 +917,7 @@
     "id": "ai-illust-cleaner",
     "title": "ai-illust-cleaner",
     "subtitle": "AI生成イラストのメタデータ確認・ノイズ除去・背景透過をするWindowsアプリ",
-    "description": "AI 生成イラストに何が埋め込まれているかを確かめて、仕上げるために作った。\n\n**開く → メタデータとノイズを確認 → 調整 → 保存**\n\n## できること\n\n- **メタデータの確認** 生成情報 ・ EXIF ・ XMP ・ C2PA を種類別に\n- **注意の表示** GPS ・「AI 生成」の印があれば知らせる\n- **メタデータの削除** 消す種類を選ぶ（画素も形式もそのまま ・ PNG / JPEG / WebP）\n- **ノイズの可視化** 塗りの細かな色ムラを表示 ・ 数値でも比較\n- **ノイズ除去** 線は残して、色ムラだけ平らに\n- **背景の透過** 縁とつながった同じ色を透明に（単色背景向け）\n- **一括処理** フォルダごと（PNG のみ ・ 上書きしない）\n\n生成情報の対応 → A1111 / Forge ・ ComfyUI ・ NovelAI ・ InvokeAI\n\n> ⚠ **注意**\n>\n> - ノイズ除去と透過を反映すると PNG で保存 ・ C2PA は引き継がない\n> - 約 1680 万画素（4096×4096）まで ・ 上限近くは 1〜2 分 ／ メモリ 4〜5GB\n> - 署名なし → 初回は Windows の警告が出る",
+    "description": "AI 生成イラストに何が埋め込まれているかを確かめて、仕上げるために作った。\n\n**開く → メタデータとノイズを確認 → 調整 → 保存**\n\n## できること\n\n- **メタデータの確認** 生成情報 ・ EXIF ・ XMP ・ C2PA を種類別に\n- **注意の表示** GPS ・「AI 生成」の印があれば知らせる\n- **メタデータの削除** 消す種類を選ぶ（画素も形式もそのまま ・ PNG / JPEG / WebP）\n- **ノイズの可視化** 塗りの細かな色ムラを表示 ・ 数値でも比較\n- **ノイズ除去** 線は残して、色ムラだけ平らに\n- **背景の透過** 縁とつながった同じ色を透明に（単色背景向け）\n- **動画** MP4 ・ MOV ・ M4V を 1 フレームで調整 → 全体に反映（ffmpeg が必要）\n- **取り込み** 貼り付け（Ctrl+V） ・ 複数枚まとめて\n- **一括処理** フォルダごと（上書きしない）\n\n生成情報の対応 → A1111 / Forge ・ ComfyUI ・ NovelAI ・ InvokeAI\n\n> ⚠ **注意**\n>\n> - ノイズ除去と透過を反映すると PNG で保存 ・ C2PA は引き継がない\n> - 約 1680 万画素（4096×4096）まで ・ 上限近くは 1〜2 分 ／ メモリ 4〜5GB\n> - 署名なし → 初回は Windows の警告が出る",
     "howToUse": "## インストール\n\n1. Download → zip を展開\n2. `ai-illust-cleaner.exe` を起動（インストール不要）\n3. 警告が出たら →「詳細情報」→「実行」\n\nWindows 10 / 11（64bit）\n\n## 使い方\n\n1. 画像をドラッグ＆ドロップ（フォルダなら一括処理）\n2. 左：メタデータとノイズの量 ／ 中央：2 分割 ・ 4 分割で比較\n3. 右：強さを調整 ・ スライドで処理前後を見比べる\n4. 左下の「保存」→ 反映する処理と、消すメタデータを選ぶ",
     "category": "desktop",
     "tags": [
@@ -941,13 +942,13 @@
     "downloads": [
       {
         "label": "Windows (.zip)",
-        "url": "https://github.com/kuronekorou39/ai-illust-cleaner/releases/download/v0.1.2/ai-illust-cleaner-0.1.2-windows.zip",
+        "url": "https://github.com/kuronekorou39/ai-illust-cleaner/releases/download/v0.2.0/ai-illust-cleaner-0.2.0-windows.zip",
         "os": "windows"
       }
     ],
     "status": "active",
     "publishedAt": "2026-09-29",
-    "updatedAt": "2026-11-22",
+    "updatedAt": "2026-12-31",
     "size": "small",
     "published": true,
     "priority": 11
