@@ -1,5 +1,5 @@
 {
-  "version": "1.47.7",
-  "release_notes": "定期取得で選べる日を、週に1日か月に1日だけにしました\n調査中に、残り時間と待機の両方が見えるようにしました\nアカウントの削除を、アカウント詳細の右上のメニューに移しました",
-  "apk_url": "https://rou39.com/omniverse/OmniVerse-v1.47.7.apk"
+  "version": "1.47.8",
+  "release_notes": "投稿詳細のメニューから、RTした人の直後の投稿を一覧で見られるようにしました",
+  "apk_url": "https://rou39.com/omniverse/OmniVerse-v1.47.8.apk"
 }
